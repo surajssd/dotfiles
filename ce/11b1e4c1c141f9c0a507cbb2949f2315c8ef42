@@ -1,0 +1,20 @@
+## Conversation
+The user wanted Herdr Desktop to fold repository groups in the Spaces sidebar, like the session groups in Rex. After trying it, the user asked for folded groups to expand on navigation. The user then requested a local commit.
+
+## Actions
+Read the bundled Spaces mod and earlier notes on the desktop installer. Added a guarded patch for the custom Spaces clone, documented its behavior, and installed it in the running Herdr layout. Used the chevron to verify folding while a child was active. Verified saved state across a layout reload. Reproduced the navigation issue with a temporary JavaScript check, added automatic expansion, and reran the check with delayed Git metadata, compact mode, a layout reload, and manual folding. In the running app, selected a hidden worktree and verified that only its repository group reopened. Checked Herdr mod validation, installer formatting, JavaScript syntax, the complete diff, and the Conventional Commit message. Created a signed and signed-off commit locally with the automatic push hook disabled for this invocation.
+
+## Errors & Mistakes
+The regression check initially failed as expected with `AssertionError [ERR_ASSERTION]: navigation must reveal the selected worktree`. The first live navigation check counted folds without confirming that the target group was folded. Repeating it with an explicit check for the target group verified the behavior.
+
+## Dead Ends
+None.
+
+## Hints for Future Agents
+The repository group is keyed by the machine and Git common directory. Preserve the full space ordering when hiding rows. Consume a navigation event once the active space's repository group can be resolved, so a redraw or layout reload preserves a manual fold. The installer can apply the patch to a names-only clone and recognize the fully patched clone. Git's trunk post-commit hook pushes automatically unless disabled for a local-only commit.
+
+## Codebase Discoveries
+Herdr Desktop loads the generated dotfiles-spaces clone under the custom dotfiles-main layout. Herdr stores fold state in the mod's localStorage. The patch, installer, and README are tracked. The installed clone and layout stay outside the repository.
+
+## Open Questions
+None.
