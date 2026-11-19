@@ -1,0 +1,20 @@
+## Conversation
+The user asked to look at the uncommitted skills changes and commit them the way earlier vendored commits were made.
+
+## Actions
+Read prior vendoring commits and notes. Cloned blader/humanizer (HEAD a48c60c) and Fission-AI/OpenSpec (HEAD e6539de) into a temp dir. Confirmed the four humanizer files and SKILL.md (apart from the injected author line) match upstream, and that scripts/validate-package.py reports v4.0.0 valid. Confirmed openspec-archive-change/SKILL.md matches upstream exactly. Made one commit per upstream, with hooks disabled via GIT_CONFIG env so nothing was pushed.
+
+## Errors & Mistakes
+The first commit message carried a mistyped upstream SHA (the tail was invented). Caught it right after, and amended the unpushed commit with the real SHA from git rev-parse.
+
+## Dead Ends
+None
+
+## Hints for Future Agents
+The post-commit hook pushes master, so it was disabled per invocation. The humanizer changes are unreleased upstream (package version is still 4.0.0). Always copy SHAs from tool output rather than typing them.
+
+## Codebase Discoveries
+openspec-archive-change/SKILL.md carries no injected attribution diff, so it is byte-identical to upstream.
+
+## Open Questions
+None
