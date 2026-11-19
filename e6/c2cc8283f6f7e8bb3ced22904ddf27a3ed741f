@@ -1,0 +1,27 @@
+## Conversation
+
+The user asked to organize the flat tools/asana Go module into packages. The user chose one refactor after reviewing the 10-file scope threshold, approved the implementation plan, and then requested a local commit.
+
+## Actions
+
+Moved command handling and integration tests to internal/cli, Asana HTTP operations and project URL validation to internal/asana, and YAML configuration, alias resolution, and credential lookup to internal/config. Moved the token fixture with its integration tests. Updated the Asana section of CLAUDE.md. Checked the complete diff against origin/master. Ran go fmt, go vet, golangci-lint with GOTOOLCHAIN=go1.26.6, ordinary and race-enabled Go tests, and shellfmt.sh on the moved fixture. All 47 original top-level tests were retained. Rebuilt with make install-asana and checked the installed help and local project listing without credentials. Validated the commit message and used git commit -s -S with the autopush hook disabled for this invocation.
+
+## Errors & Mistakes
+
+An exploratory search for CI files reported "rg: ../../.github: No such file or directory (os error 2)". The first combined commit command was rejected before execution because it used forced removal of the temporary message file. Ordinary removal of that exact file worked. Neither event affected the code or test results.
+
+## Dead Ends
+
+None.
+
+## Hints for Future Agents
+
+Keep the CLI integration tests with their relative testdata/token.sh fixture. Test configuration persistence through the command so that preflight validation, token lookup, and writes are exercised in order. The repository's post-commit hook pushes master automatically. For a local-only commit, suppress the hook for that invocation.
+
+## Codebase Discoveries
+
+The CLI computes an effective local due date on a listedTask wrapper. The embedded Asana task keeps the original date fields for JSON. YAML errors that report the Go type for an unknown key now use config.Config. AGENTS.md points to CLAUDE.md through a symlink.
+
+## Open Questions
+
+None.
