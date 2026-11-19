@@ -1,0 +1,20 @@
+## Conversation
+The user asked to commit the skills folder the same way as the earlier vendoring commits.
+
+## Actions
+Read prior vendoring commits and their notes. Found one modified file, skills/humanizer/README.md (sponsor link gained UTM parameters). Shallow-cloned blader/humanizer (HEAD a32f244) and confirmed with cmp that README.md is byte-identical to upstream. Committed with hooks disabled via GIT_CONFIG env so the autopush hook did not run. Nothing was pushed.
+
+## Errors & Mistakes
+None
+
+## Dead Ends
+None
+
+## Hints for Future Agents
+The post-commit hook pushes master immediately, so it is disabled per invocation. Notes need a separate push: git push origin master refs/notes/commits. Copy SHAs from tool output, never type them.
+
+## Codebase Discoveries
+Upstream humanizer HEAD moved from a48c60c to a32f244 since the last re-vendor, and only README.md changed in the working tree.
+
+## Open Questions
+None
