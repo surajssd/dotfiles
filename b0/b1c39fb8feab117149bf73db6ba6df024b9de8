@@ -1,0 +1,20 @@
+## Conversation
+The user wanted a safe way to read and revise a plan without copying its metadata or progress history. The user chose get body as a subcommand because -o selects a format. The user then requested implementation, a signed local commit, and integration into master.
+
+## Actions
+Created the OpenSpec change through Planner. Implemented single-plan reads and atomic body replacement from a file or stdin. Added tests and documentation for reference resolution, retitling, file permissions, exact round trips, and Markdown log boundaries. Installed the binary and verified that an unchanged body preserved both checksum and inode. Formatting, vet, lint, normal and race tests, and strict OpenSpec validation passed. Fast-forwarded the feature worktree over two documentation-only commits already on local master before committing. Audited the 11 staged files against that base, reran the module tests, validated the message, and signed and signed off the commit with the auto-push hook disabled.
+
+## Errors & Mistakes
+Planner initially reported "OpenSpec command not found on PATH" in the new worktree. Confirmed that no change had been created before retrying with the installed CLI directory on PATH. The first full test run caught two completion tests that assumed repos was the sole get subcommand. Updated completion and its tests, then reran the suite.
+
+## Dead Ends
+An older planner-body branch used a top-level body command and predates the current package layout. Its fence edge cases informed the tests, but its command contract did not fit the requested interface.
+
+## Hints for Future Agents
+A plan named body is still addressable for metadata by its full identity or path. get body body reads that plan's body. Preserve all bytes from the first recognized log heading through EOF, including later sections. Use core.hooksPath=/dev/null for local-only Git operations in this checkout because post-commit points to the auto-push script.
+
+## Codebase Discoveries
+Directory and standalone plans share the same single-plan resolver. Body replacement can reuse the atomic writer without round-tripping YAML. The progress-log and title scans share fence recognition, including false closing fences and indented log headings.
+
+## Open Questions
+None.
