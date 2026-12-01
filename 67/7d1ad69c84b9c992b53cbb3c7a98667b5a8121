@@ -1,0 +1,20 @@
+## Conversation
+The user wanted Planner to catch stale instructions about pull requests linked in the editable plan body. They selected explicit URLs for discovery and warnings for active wording. Historical references should remain quiet. They requested implementation, then a signed commit and push.
+
+## Actions
+Extended check and describe, documented the rule, and added CLI regression tests with a fake gh. Ran gofmt, go vet, golangci-lint, go test, and go test -race. Installed the binary and verified the new rule in its help. Reviewed the staged change and validated the Conventional Commit message.
+
+## Errors & Mistakes
+The initial regression failed with no stale finding and no body states. A second test caught an unwanted lookup for a URL inside double backticks. A qualified shorthand test also exposed a false match between a different repository's reference and a body link. The final suite passes with coverage for each case.
+
+## Dead Ends
+Scanning body pull requests while loading the full plan corpus imposed work on offline commands. The final implementation parses the loaded Markdown snapshot only for plans selected by the GitHub check.
+
+## Hints for Future Agents
+Keep short references ambiguous when more than one linked repository has the same PR number. Keep the existing StatusNote rules independent. Use the installed linter with GOTOOLCHAIN=go1.26.6. The checkout has an automatic post-commit push hook. Publish the branch and its note together and preserve unrelated local notes.
+
+## Codebase Discoveries
+The same fence-aware progress-log boundary used by the body commands also bounds PR discovery. Both GitHub commands share one deduplicated state lookup. The body is read from the loaded plan snapshot, so checking it requires no second file read.
+
+## Open Questions
+OpenSpec artifact reporting was deferred as a separate feature.
