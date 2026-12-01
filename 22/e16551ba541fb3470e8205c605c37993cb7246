@@ -1,0 +1,20 @@
+## Conversation
+Feedback called out the number of commands needed to find related plan files. The user selected the related-plan lookup alone and chose compact table, JSON, and YAML output. After installation and verification, the user requested a commit and push.
+
+## Actions
+Added planner get --related, shell completion, CLI help, documentation, and integration tests. Ran gofmt, go vet, go test, race tests, and golangci-lint. Installed Planner with make install-planner and checked table, JSON, YAML, and file paths against the fixtures. Before committing, checked the staged diff, reran tests and vet, and validated the Conventional Commit message. Signed and signed off the commit.
+
+## Errors & Mistakes
+The first test run reported "unknown flag: --related" before implementation. The installed linter could not load Go 1.27 export data and reported "export data version 5 is greater than maximum supported version 4". Running it with GOTOOLCHAIN=go1.26.6 reported zero issues. A tool rejected the temporary commit-message cleanup command before execution. Cleanup used unlink on the one temporary file.
+
+## Dead Ends
+None.
+
+## Hints for Future Agents
+The post-commit hook automatically pushes master. Disable it for a commit when the branch and its note must be pushed together. At publication time, the local notes ref contained unrelated unpublished notes. Build the outgoing notes ref from the remote tip and merge it into the local notes history.
+
+## Codebase Discoveries
+The tree already groups plans that share an external parent and detaches parent cycles. The related lookup reuses its plan-to-node index and direct child lists. The existing single-plan resolver rejects URLs shared by multiple plans. Absolute metadata paths for directory plans point to plan.md.
+
+## Open Questions
+None.
