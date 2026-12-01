@@ -89,7 +89,7 @@ A name that matches no plan is reported after the others and
 the exit status is 1.
 
 planner get repos prints every <org>/<repo> that has plans, one per line,
-whatever their status.`
+whatever their status. planner get body <plan> prints its editable Markdown.`
 
 const treeHelp = `Print the plans under the root as a table with tree connectors in NAME:
 children sit under their parent plan, and one group row per external parent
@@ -165,6 +165,7 @@ func newCommand(deps dependencies) *cobra.Command {
 
   planner get [<plan>...]      table of active plans, or of the named plans
   planner get repos            every repository that has plans
+  planner get body <plan>      print the editable Markdown of one plan
   planner tree [<plan>...]     the same as an effort tree, or the named subtrees
   planner describe <plan>...   every field of a plan, its children, its findings
   planner open <plan>          open a plan file or directory in VS Code
@@ -174,6 +175,7 @@ func newCommand(deps dependencies) *cobra.Command {
   planner log <plan> <title>   append a dated entry to a plan's progress log
   planner set status           change a plan's status, checked date, and note
   planner set parent           set the parent of a plan
+  planner set body             replace the editable Markdown from a file or stdin
   planner set pr|issue         add pull request or tracker URLs to a plan
   planner version              build information of this binary
 
@@ -198,6 +200,17 @@ completes commands, flags, plan names, repositories, and statuses.`,
 	root.SetErr(deps.stderr)
 	root.PersistentFlags().StringVar(&rootFlag, "root", "", "plan root directory (overrides root in ~/.planner.yaml)")
 	resolve := func() (string, error) { return resolveRoot(rootFlag) }
+	resolvePlan := func(ref string) (*plan.Plan, error) {
+		rootDir, err := resolve()
+		if err != nil {
+			return nil, err
+		}
+		c, err := plan.Load(rootDir)
+		if err != nil {
+			return nil, err
+		}
+		return plan.Find(c, ref)
+	}
 	complete := completer{root: resolve}
 
 	var getOpts listOptions
@@ -238,6 +251,25 @@ completes commands, flags, plan names, repositories, and statuses.`,
 				return err
 			}
 			return runRepos(deps, rootDir)
+		},
+	})
+
+	get.AddCommand(&cobra.Command{
+		Use:               "body <plan>",
+		Short:             "Print the editable Markdown of one plan",
+		Long:              "Print the exact bytes after front matter and before the first Progress log section, or to the end of the file. Legacy plans without front matter start at the first byte.",
+		Args:              cobra.ExactArgs(1),
+		ValidArgsFunction: complete.planFirst,
+		RunE: func(cmd *cobra.Command, args []string) error {
+			p, err := resolvePlan(args[0])
+			if err != nil {
+				return err
+			}
+			body, err := plan.ReadBody(p.Path)
+			if err != nil {
+				return err
+			}
+			return writeOutput(deps.stdout, body)
 		},
 	})
 
@@ -357,7 +389,7 @@ completes commands, flags, plan names, repositories, and statuses.`,
 
 	set := &cobra.Command{
 		Use:   "set",
-		Short: "Update a plan's front matter in place",
+		Short: "Update a plan's metadata or body",
 		Args:  cobra.NoArgs,
 	}
 	var statusOpts statusOptions
@@ -394,7 +426,30 @@ completes commands, flags, plan names, repositories, and statuses.`,
 			return runSetParent(deps, rootDir, args)
 		},
 	}
-	set.AddCommand(status, parent, linksCommand(deps, resolve, complete, "pr", plan.PullRequestsKey), linksCommand(deps, resolve, complete, "issue", plan.IssuesKey))
+	var bodyFile string
+	setBody := &cobra.Command{
+		Use:               "body <plan> --body-file <path|->",
+		Short:             "Replace the editable Markdown of one plan",
+		Long:              "Replace the text printed by planner get body. Preserve the YAML front matter, progress log, and all sections after the log. Change the first # heading to retitle a plan.",
+		Args:              cobra.ExactArgs(1),
+		ValidArgsFunction: complete.planFirst,
+		RunE: func(cmd *cobra.Command, args []string) error {
+			p, err := resolvePlan(args[0])
+			if err != nil {
+				return err
+			}
+			body, err := readInputFile(deps, bodyFile)
+			if err != nil {
+				return fmt.Errorf("--body-file: %w", err)
+			}
+			return plan.ReplaceBody(p.Path, string(body))
+		},
+	}
+	setBody.Flags().StringVar(&bodyFile, "body-file", "", "file containing the replacement Markdown, or - for stdin")
+	if err := setBody.MarkFlagRequired("body-file"); err != nil {
+		panic(err)
+	}
+	set.AddCommand(status, parent, setBody, linksCommand(deps, resolve, complete, "pr", plan.PullRequestsKey), linksCommand(deps, resolve, complete, "issue", plan.IssuesKey))
 
 	version := &cobra.Command{
 		Use:   "version",

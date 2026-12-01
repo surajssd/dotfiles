@@ -369,25 +369,33 @@ var (
 	wikilinkRE = regexp.MustCompile(`\[\[([^\]]+)\]\]`)
 )
 
+func nextFence(line, open string) string {
+	m := fenceRE.FindStringSubmatch(line)
+	if m == nil {
+		return open
+	}
+	marker, rest := m[1], line[len(m[0]):]
+	if open == "" {
+		if marker[0] == '`' && strings.ContainsRune(rest, '`') {
+			return ""
+		}
+		return marker
+	}
+	if marker[0] == open[0] && len(marker) >= len(open) && strings.Trim(rest, " \t") == "" {
+		return ""
+	}
+	return open
+}
+
 // scanBody returns the first H1 and every link target outside fenced code
 // blocks and inline code spans. Wikilinks keep their brackets so a report can
 // show them as written.
 func scanBody(body string) (title string, hasTitle bool, links []string) {
-	inFence := false
 	fence := ""
 	for _, line := range strings.Split(body, "\n") {
 		line = strings.TrimRight(line, "\r")
-		if m := fenceRE.FindStringSubmatch(line); m != nil {
-			if !inFence {
-				inFence, fence = true, m[1]
-				continue
-			}
-			if m[1][0] == fence[0] && len(m[1]) >= len(fence) {
-				inFence = false
-				continue
-			}
-		}
-		if inFence {
+		fence = nextFence(line, fence)
+		if fence != "" {
 			continue
 		}
 		if !hasTitle {

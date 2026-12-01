@@ -7,7 +7,7 @@ import (
 
 const logSection = "Progress log"
 
-var sectionHeadingRE = regexp.MustCompile(`^(#{1,2})[ \t]+(.+?)[ \t]*$`)
+var sectionHeadingRE = regexp.MustCompile(`^ {0,3}(#{1,2})[ \t]+(.+?)(?:[ \t]+#+)?[ \t]*$`)
 
 // appendLogEntry adds a heading and body to the end of the Progress log
 // section of a file that starts with front matter, creating the section at
@@ -17,7 +17,7 @@ func appendLogEntry(data []byte, heading, body string) []byte {
 	lines := strings.SplitAfter(string(data), "\n")
 	eol := lineEnding(lines)
 	closing := frontMatterEnd(lines)
-	sectionStart, sectionEnd := findLogSection(lines, closing)
+	sectionStart, sectionEnd, _ := findLogSection(lines, closing)
 	body = strings.Trim(strings.ReplaceAll(body, "\r\n", "\n"), "\n")
 	if strings.TrimSpace(body) == "" {
 		body = ""
@@ -54,23 +54,14 @@ func frontMatterEnd(lines []string) int {
 
 // findLogSection returns the index of the ## Progress log heading, or -1,
 // and the index of the level one or two heading that ends the section, or
-// len(lines). Headings inside fenced code blocks do not count.
-func findLogSection(lines []string, from int) (start, end int) {
+// len(lines). The last result reports whether scanning stopped inside a fence.
+func findLogSection(lines []string, from int) (start, end int, unclosed bool) {
 	start, end = -1, len(lines)
-	inFence, fence := false, ""
+	fence := ""
 	for i := from; i < len(lines); i++ {
 		line := strings.TrimRight(lines[i], "\r\n")
-		if m := fenceRE.FindStringSubmatch(line); m != nil {
-			if !inFence {
-				inFence, fence = true, m[1]
-				continue
-			}
-			if m[1][0] == fence[0] && len(m[1]) >= len(fence) {
-				inFence = false
-				continue
-			}
-		}
-		if inFence {
+		fence = nextFence(line, fence)
+		if fence != "" {
 			continue
 		}
 		m := sectionHeadingRE.FindStringSubmatch(line)
@@ -78,13 +69,13 @@ func findLogSection(lines []string, from int) (start, end int) {
 			continue
 		}
 		if start >= 0 {
-			return start, i
+			return start, i, false
 		}
 		if m[1] == "##" && strings.EqualFold(m[2], logSection) {
 			start = i
 		}
 	}
-	return start, end
+	return start, end, fence != ""
 }
 
 // lastText returns the index after the last line before end that holds

@@ -224,18 +224,22 @@ func TestMetadataWriteFailureKeepsPlan(t *testing.T) {
 			t.Fatal(err)
 		}
 		args := []string{"set", "status", "--root", root, "widgets-plan", "--note", "Updated."}
-		if os.Getenv("PLANNER_TEST_WRITE_KIND") == "issue" {
-			args = []string{"set", "issue", "--root", root, "widgets-plan", "https://example.com/ticket/1"}
-		} else if os.Getenv("PLANNER_TEST_WRITE_KIND") == "log" {
-			args = []string{"log", "--root", root, "widgets-plan", "Progress", "--note", "Updated.", "--issue", jiraA, "--pr", prA}
-		}
 		deps, _ := testDependencies("", true, 0)
+		switch os.Getenv("PLANNER_TEST_WRITE_KIND") {
+		case "issue":
+			args = []string{"set", "issue", "--root", root, "widgets-plan", "https://example.com/ticket/1"}
+		case "log":
+			args = []string{"log", "--root", root, "widgets-plan", "Progress", "--note", "Updated.", "--issue", jiraA, "--pr", prA}
+		case "body":
+			args = []string{"set", "body", "--root", root, "widgets-plan", "--body-file", "-"}
+			deps, _ = testDependencies("# Replacement", false, 0)
+		}
 		if err := run(t, deps, args...); err == nil || !strings.Contains(err.Error(), "file too large") {
 			t.Fatalf("write error = %v", err)
 		}
 		return
 	}
-	for _, kind := range []string{"status", "issue", "log"} {
+	for _, kind := range []string{"status", "issue", "log", "body"} {
 		root, path := statusRoot(t)
 		cmd := exec.Command(os.Args[0], "-test.run=^TestMetadataWriteFailureKeepsPlan$")
 		cmd.Env = append(os.Environ(), "PLANNER_TEST_WRITE_ROOT="+root, "PLANNER_TEST_WRITE_KIND="+kind)

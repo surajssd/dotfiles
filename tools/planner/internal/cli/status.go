@@ -150,13 +150,7 @@ func runStatus(deps dependencies, root string, args []string, opts statusOptions
 // readNoteFile returns the text of a --note-file, or of stdin for -, without
 // the blank lines at either end.
 func readNoteFile(deps dependencies, path string) (string, error) {
-	var data []byte
-	var err error
-	if path == "-" {
-		data, err = io.ReadAll(deps.stdin)
-	} else {
-		data, err = os.ReadFile(path)
-	}
+	data, err := readInputFile(deps, path)
 	if err != nil {
 		return "", fmt.Errorf("--note-file: %w", err)
 	}
@@ -165,6 +159,13 @@ func readNoteFile(deps dependencies, path string) (string, error) {
 		return "", fmt.Errorf("--note-file %s holds no text", path)
 	}
 	return note, nil
+}
+
+func readInputFile(deps dependencies, path string) ([]byte, error) {
+	if path == "-" {
+		return io.ReadAll(deps.stdin)
+	}
+	return os.ReadFile(path)
 }
 
 // runLinks appends URLs to the Issues or PullRequests list of one plan.

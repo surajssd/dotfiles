@@ -50,6 +50,7 @@ OpenSpec owns its artifacts. Planner owns the tracking metadata and progress log
 | `planner tree [<plan>...]` | Shows an effort tree, or a named plan's subtree. |
 | `planner describe [--github] <plan>...` | Shows fields, children, notes, and findings. `--github` adds pull request states from `gh`. |
 | `planner get repos` | Lists every repository with plans. |
+| `planner get body <plan>` | Prints the exact editable Markdown, including its original line endings and any final newline. |
 
 A plan reference can be a path, wikilink, basename, short name from the table, or listed URL. URLs select every matching plan. Unmatched references exit 1 after found results.
 
@@ -89,12 +90,23 @@ Run `planner get --pr https://github.com/acme/widgets/pull/1` to find every plan
 | `planner set parent <plan> <ref>` | Sets the parent plan. |
 | `planner set pr <plan> <url>...` | Adds pull request URLs. |
 | `planner set issue <plan> <url>...` | Adds tracker URLs. |
+| `planner set body <plan> --body-file <path>` | Replaces the editable Markdown from a file. Use `--body-file -` to read stdin. |
 
 - `create` accepts `--parent` and an initial `--status` with `--note`. Both `create` and `log` accept repeatable `--issue` and `--pr` flags; duplicate URLs are skipped.
 - `log` updates `StatusChecked` to today. Use `--keep-checked` for administrative entries and `--note` to replace the summary in the same write.
 - `set status` accepts `--note-file <path>` or `--note-file -` for stdin. Use `--superseded-by <ref>` when setting the status to `Superseded`.
 
 To abandon a plan, run `planner set status <plan> Abandoned --note "Will not be implemented."`. The plan stays available by name, with `--all`, or with `--status Abandoned`.
+
+### Read and replace a plan body
+
+Run `planner get body my-plan > revised.md` to export the Markdown. Edit `revised.md`, then run `planner set body my-plan --body-file revised.md`. To retitle the plan, edit its first `#` heading. Its existing references still resolve.
+
+The body starts after the YAML front matter and ends at the first `## Progress log` heading outside fenced code, or at the end of the file. Both commands accept one plan reference, including an inactive plan. Reading also works for legacy Markdown without front matter. A write requires decodable front matter and preserves the original metadata, permissions, and every byte from the log heading onward.
+
+An identical body leaves the file untouched. An empty input can only replace an empty body. Planner rejects a real progress-log heading in the input or a fence that would hide the existing log. If the replacement needs a final newline before the preserved heading, Planner inserts the plan's line ending.
+
+For a plan named `body`, use `planner get body body` to read its text. Use its full ID or file path with `planner get` to read its metadata.
 
 ### Create an OpenSpec change
 

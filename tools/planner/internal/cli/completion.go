@@ -42,12 +42,18 @@ func (c completer) plans(cmd *cobra.Command, args []string, toComplete string) (
 	for _, p := range corp.Plans {
 		counts[p.Name]++
 	}
+	subcommands := map[string]bool{}
+	if len(args) == 0 {
+		for _, sub := range cmd.Commands() {
+			subcommands[sub.Name()] = true
+		}
+	}
 	var out []string
 	for _, p := range corp.Plans {
 		name := p.Name
-		if counts[name] > 1 {
+		if counts[name] > 1 || subcommands[name] {
 			name = p.Identity
-			if len(corp.Lookup(name)) > 1 {
+			if len(corp.Lookup(name)) > 1 || subcommands[name] {
 				name = p.Path
 			}
 		}
