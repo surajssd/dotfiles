@@ -49,8 +49,9 @@ const configName = ".planner.yaml"
 var errNoRoot = errors.New(`no plan root configured: put "root: ~/plans" in ~/` + configName + " or pass --root <dir>")
 
 var (
-	getFormats  = []string{"wide", "json", "yaml", "name"}
-	treeFormats = []string{"wide"}
+	getFormats     = []string{"wide", "json", "yaml", "name"}
+	relatedFormats = []string{"json", "yaml"}
+	treeFormats    = []string{"wide"}
 )
 
 const getHelp = `Print the plans under the root as a table: NAME, REPO, STATUS, CHECKED, and
@@ -87,6 +88,12 @@ every plan that lists it under Issues, PullRequests, Parent, or
 SupersededBy. --pr also filters named plans by their PullRequests list.
 A name that matches no plan is reported after the others and
 the exit status is 1.
+
+With --related, give exactly one reference that resolves to one plan. Rows
+show the selected plan, its parent, siblings, and direct children across all
+repositories and statuses. Columns are RELATION, IDENTITY, STATUS, and the
+absolute Markdown PATH. Use -o json or -o yaml for the same rows under items.
+--all is redundant. --repo, --status, and --pr are incompatible with --related.
 
 planner get repos prints every <org>/<repo> that has plans, one per line,
 whatever their status. planner get body <plan> prints its editable Markdown.`
@@ -165,6 +172,7 @@ func newCommand(deps dependencies) *cobra.Command {
 		Long: `planner manages a folder of Markdown plans with YAML front matter.
 
   planner get [<plan>...]      table of active plans, or of the named plans
+  planner get <plan> --related show the plan, its parent, siblings, and children
   planner get repos            every repository that has plans
   planner get body <plan>      print the editable Markdown of one plan
   planner tree [<plan>...]     the same as an effort tree, or the named subtrees
@@ -217,13 +225,30 @@ completes commands, flags, plan names, repositories, and statuses.`,
 
 	var getOpts listOptions
 	get := &cobra.Command{
-		Use:               "get [<plan>...]",
-		Short:             "List plans as a table",
-		Long:              getHelp,
-		Args:              cobra.ArbitraryArgs,
-		ValidArgsFunction: complete.plans,
+		Use:   "get [<plan>...]",
+		Short: "List plans as a table",
+		Long:  getHelp,
+		Args:  cobra.ArbitraryArgs,
+		ValidArgsFunction: func(cmd *cobra.Command, args []string, toComplete string) ([]string, cobra.ShellCompDirective) {
+			if getOpts.related {
+				return complete.planFirst(cmd, args, toComplete)
+			}
+			return complete.plans(cmd, args, toComplete)
+		},
 		RunE: func(cmd *cobra.Command, args []string) error {
-			if err := getOpts.validate(getFormats); err != nil {
+			formats := getFormats
+			if getOpts.related {
+				if len(args) != 1 {
+					return errors.New("--related requires exactly one plan reference")
+				}
+				for _, flag := range []string{"repo", "status", "pr"} {
+					if cmd.Flags().Changed(flag) {
+						return fmt.Errorf("--related cannot be combined with --%s", flag)
+					}
+				}
+				formats = relatedFormats
+			}
+			if err := getOpts.validate(formats); err != nil {
 				return err
 			}
 			if cmd.Flags().Changed("pr") {
@@ -240,6 +265,7 @@ completes commands, flags, plan names, repositories, and statuses.`,
 		},
 	}
 	addListFlags(get, &getOpts, complete, getFormats)
+	get.Flags().BoolVar(&getOpts.related, "related", false, "show one plan and its immediate relatives with absolute file paths")
 	get.Flags().StringVar(&getOpts.pr, "pr", "", "only plans listing this pull request URL, including inactive plans")
 	mustCompleteFlag(get, "pr", completeValues(nil))
 	get.AddCommand(&cobra.Command{
@@ -541,7 +567,12 @@ func addListFlags(cmd *cobra.Command, opts *listOptions, complete completer, for
 	cmd.Flags().BoolVar(&opts.noHeaders, "no-headers", false, "omit the header row")
 	cmd.Flags().StringVar(&opts.repo, "repo", "", "only plans whose <org>/<repo> contains this text (case-insensitive); !=<text> excludes them instead")
 	cmd.Flags().StringVar(&opts.status, "status", "", "only plans with this ImplementationStatus (any case, with or without hyphens)")
-	mustCompleteFlag(cmd, "output", completeValues(formats))
+	mustCompleteFlag(cmd, "output", func(cmd *cobra.Command, args []string, toComplete string) ([]string, cobra.ShellCompDirective) {
+		if opts.related {
+			return completeValues(relatedFormats)(cmd, args, toComplete)
+		}
+		return completeValues(formats)(cmd, args, toComplete)
+	})
 	mustCompleteFlag(cmd, "repo", complete.repos)
 	mustCompleteFlag(cmd, "status", completeValues(plan.StatusValues()))
 }

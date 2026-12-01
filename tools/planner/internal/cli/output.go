@@ -83,6 +83,10 @@ func renderRecords(plans []*plan.Plan, format string, single bool) (string, erro
 	if single && len(records) == 1 {
 		value = records[0]
 	}
+	return renderStructured(value, format)
+}
+
+func renderStructured(value any, format string) (string, error) {
 	var buf bytes.Buffer
 	switch format {
 	case "json":

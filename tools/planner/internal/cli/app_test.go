@@ -779,6 +779,8 @@ func TestCompletion(t *testing.T) {
 		{[]string{"set", "body", "--root", root, "widgets-um"}, []string{"widgets-umbrella\tWidgets umbrella"}, nil},
 		{[]string{"tree", "--root", root, "--status", "Sup"}, []string{"Superseded"}, []string{"InProgress"}},
 		{[]string{"get", "--root", root, "-o", ""}, []string{"wide", "json", "yaml", "name"}, nil},
+		{[]string{"get", "--root", root, "--related", "-o", ""}, []string{"json", "yaml"}, []string{"wide", "name"}},
+		{[]string{"get", "--root", root, "--related", "widgets-umbrella", "widgets-"}, nil, []string{"widgets-crlf"}},
 		{[]string{"tree", "--root", root, "-o", ""}, []string{"wide"}, []string{"json"}},
 		{[]string{"create", "--root", root, "--status", "Sup"}, []string{"Superseded"}, []string{"InProgress"}},
 		{[]string{"create", "--root", root, "--parent", "widgets-um"}, []string{"widgets-umbrella\t"}, nil},

@@ -17,9 +17,10 @@ func runDescribe(deps dependencies, root string, names []string, withGitHub bool
 	if err != nil {
 		return err
 	}
-	_, all := buildForest(c)
+	_, byPlan := buildForest(c)
 	children := map[*plan.Plan][]*plan.Plan{}
-	for _, n := range all {
+	for _, p := range c.Plans {
+		n := byPlan[p]
 		if n.parent != nil && n.parent.plan != nil {
 			children[n.parent.plan] = append(children[n.parent.plan], n.plan)
 		}

@@ -29,6 +29,7 @@ func displayPath(path, home string) string {
 
 type listOptions struct {
 	all       bool
+	related   bool
 	output    string
 	noHeaders bool
 	repo      string
@@ -135,6 +136,9 @@ func runGet(deps dependencies, root string, opts listOptions, names []string) er
 	if err != nil {
 		return err
 	}
+	if opts.related {
+		return runRelated(deps, c, names[0], opts)
+	}
 	var plans []*plan.Plan
 	var missing error
 	skipped, inactive := 0, 0
@@ -205,13 +209,9 @@ func runTree(deps dependencies, root string, opts listOptions, names []string) e
 	if err != nil {
 		return err
 	}
-	roots, all := buildForest(c)
+	roots, byPlan := buildForest(c)
 	home, _ := os.UserHomeDir()
 	if len(names) > 0 {
-		byPlan := map[*plan.Plan]*node{}
-		for _, n := range all {
-			byPlan[n.plan] = n
-		}
 		found, missing := plan.FindAll(c, names)
 		roots = nil
 		for _, p := range found {
@@ -233,7 +233,7 @@ func runTree(deps dependencies, root string, opts listOptions, names []string) e
 		markVisible(n, opts)
 	}
 	hidden, inactive := 0, 0
-	for _, n := range all {
+	for _, n := range byPlan {
 		switch {
 		case n.visible:
 		case opts.hidden(n.plan):
@@ -249,8 +249,8 @@ func runTree(deps dependencies, root string, opts listOptions, names []string) e
 // URLs) become group nodes; unresolved parents and cycles turn the plan into a
 // root that carries the problem in its header. Plans without valid front
 // matter become nodes too, so a legacy parent can hold its children.
-func buildForest(c *plan.Corpus) (roots, all []*node) {
-	nodes := map[*plan.Plan]*node{}
+func buildForest(c *plan.Corpus) (roots []*node, nodes map[*plan.Plan]*node) {
+	nodes = make(map[*plan.Plan]*node, len(c.Plans))
 	var plans []*node
 	for _, p := range c.Plans {
 		n := &node{plan: p}
@@ -302,12 +302,19 @@ func buildForest(c *plan.Corpus) (roots, all []*node) {
 	}
 	sort.Slice(roots, func(i, j int) bool { return lessRoot(roots[i], roots[j]) })
 	for _, n := range plans {
-		sort.Slice(n.children, func(i, j int) bool { return n.children[i].plan.Identity < n.children[j].plan.Identity })
+		slices.SortFunc(n.children, compareChild)
 	}
 	for _, g := range groups {
-		sort.Slice(g.children, func(i, j int) bool { return g.children[i].plan.Identity < g.children[j].plan.Identity })
+		slices.SortFunc(g.children, compareChild)
 	}
-	return roots, plans
+	return roots, nodes
+}
+
+func compareChild(a, b *node) int {
+	if order := strings.Compare(a.plan.Identity, b.plan.Identity); order != 0 {
+		return order
+	}
+	return strings.Compare(a.plan.Path, b.plan.Path)
 }
 
 func lessRoot(a, b *node) bool {

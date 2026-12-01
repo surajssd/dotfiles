@@ -48,12 +48,21 @@ OpenSpec owns its artifacts. Planner owns the tracking metadata and progress log
 | Command | Result |
 | --- | --- |
 | `planner get [<plan>...]` | Lists active plans, or the named plans regardless of status. |
+| `planner get <plan> --related` | Shows one plan, its parent, siblings, and direct children with their statuses and absolute Markdown paths. |
 | `planner tree [<plan>...]` | Shows an effort tree, or a named plan's subtree. |
 | `planner describe [--github] <plan>...` | Shows fields, children, notes, and findings. `--github` adds pull request states from `gh`. |
 | `planner get repos` | Lists every repository with plans. |
 | `planner get body <plan>` | Prints the exact editable Markdown, including its original line endings and any final newline. |
 
 A plan reference can be a path, wikilink, basename, short name from the table, or listed URL. URLs select every matching plan. Unmatched references exit 1 after found results.
+
+### Find related plans
+
+Run `planner get my-plan --related` to see the `RELATION`, `IDENTITY`, `STATUS`, and `PATH` for each plan. The reference must identify exactly one plan. The selected plan appears first as `self`, followed by its parent, siblings, and direct children. Each group is sorted by identity, then by path. For a directory plan, the path points to `plan.md`.
+
+The lookup includes inactive plans and plans in other repositories. Plans grouped under the same external parent in `planner tree` appear as siblings. Only tracked plans have rows. Use `--no-headers` to omit the table header. `--all` is redundant. Planner rejects `--repo`, `--status`, and `--pr` with `--related`.
+
+Run `planner get my-plan --related -o json` or use `-o yaml` to read the same rows as an `items` list, including when only `self` is present. Each item has `relation`, `identity`, `ImplementationStatus`, and `path`. A missing status appears as `null` in structured output and `-` in the table.
 
 ### Open a plan in VS Code
 
