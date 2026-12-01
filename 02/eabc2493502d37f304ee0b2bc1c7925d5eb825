@@ -1,0 +1,20 @@
+## Conversation
+The user requested local commits for the pending vendored skills and asked to follow previous vendor updates.
+
+## Actions
+Checked history, the vendor registry, and the full diff. Compared ADR-FORMAT.md byte for byte with mattpocock/skills at the revision in the commit message. Validated the commit message and signed and signed off the commit.
+
+## Errors & Mistakes
+None
+
+## Dead Ends
+None
+
+## Hints for Future Agents
+The post-commit hook pushes master. Disable it for local-only commits. The last refresh involving two upstream repositories used one commit per upstream.
+
+## Codebase Discoveries
+The registry sources the domain-modeling guide from skills/engineering/domain-modeling in mattpocock/skills. The installer modifies attribution only in SKILL.md, so the ADR guide can be compared directly.
+
+## Open Questions
+None
