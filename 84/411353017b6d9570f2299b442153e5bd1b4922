@@ -1,0 +1,20 @@
+## Conversation
+The original feedback asked how to tell whether an OpenSpec change had documents beyond its tracking files. After a list of pending work, “first” was interpreted as artifact visibility in planner describe. The user requested a local commit after the implementation was installed and verified.
+
+## Actions
+Added local discovery of standard OpenSpec documents for selected plans and rendered their relative paths in describe. Updated CLI help and documentation. Added integration tests for tracking-only, active, archived, ordinary directory, and symlink cases. Ran gofmt, go vet, golangci-lint, full tests, and race tests. Installed Planner and verified the output on an existing local plan. Reviewed the six-file diff and validated the commit message.
+
+## Errors & Mistakes
+The initial regression test failed for the tracking-only, active, and archived changes because describe omitted the Artifacts field. The test passed after implementation.
+
+## Dead Ends
+None.
+
+## Hints for Future Agents
+Keep artifact discovery scoped to named plans in describe. A nil artifact slice denotes an ordinary plan and an empty non-nil slice denotes an OpenSpec change with no standard artifacts. This checkout's post-commit hook pushes automatically, so it was disabled for the local commit.
+
+## Codebase Discoveries
+The existing openSpecLocation classifier identifies both active and archived metadata paths. Standard artifact presence can be checked using directory entries without reading the files or invoking the OpenSpec CLI.
+
+## Open Questions
+The global Planner instruction update remains a separate follow-up.
