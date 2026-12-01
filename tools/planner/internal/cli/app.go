@@ -111,8 +111,10 @@ const describeHelp = `Print one block per named plan, kubectl describe style: th
 file (home shown as ~), repository, type, status, checked date and age, parent,
 successor, children, issues, pull requests, the full status note, and the
 planner check findings for that plan. Directory plans also show their ID
-and managed directory. Findings include documents marked stale by another plan
-and identify the source plan that holds the record.
+and managed directory. For active and archived OpenSpec changes, Artifacts
+lists the standard proposal, design, spec, and task files present in the
+change directory, or shows none. Findings include documents marked stale
+by another plan and identify the source plan that holds the record.
 
 --github shows the state gh reports for each listed pull request. Body Pull
 Requests shows additional GitHub PR URLs from the editable body in order of

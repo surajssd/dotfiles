@@ -166,6 +166,35 @@ func openSpecLocation(rel string) (inside, tracking bool) {
 	return true, tracking
 }
 
+// OpenSpecArtifacts returns nil for an ordinary plan and an empty list
+// for an OpenSpec change that only has tracking files.
+func (p *Plan) OpenSpecArtifacts() ([]string, error) {
+	if _, tracking := openSpecLocation(p.RelPath); !tracking {
+		return nil, nil
+	}
+	artifacts := []string{}
+	err := fs.WalkDir(os.DirFS(p.Directory), ".", func(name string, entry fs.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		if entry.IsDir() {
+			if name == "." || name == "specs" || path.Dir(name) == "specs" {
+				return nil
+			}
+			return fs.SkipDir
+		}
+		isSpec, _ := path.Match("specs/*/spec.md", name)
+		if entry.Type().IsRegular() && (name == "proposal.md" || name == "design.md" || name == "tasks.md" || isSpec) {
+			artifacts = append(artifacts, name)
+		}
+		return nil
+	})
+	if err != nil {
+		return nil, fmt.Errorf("list OpenSpec artifacts in %s: %w", p.Directory, err)
+	}
+	return artifacts, nil
+}
+
 func Load(root string) (*Corpus, error) {
 	info, err := os.Stat(root)
 	if errors.Is(err, fs.ErrNotExist) {

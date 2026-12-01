@@ -43,6 +43,8 @@ Keep the store at `<root>/github.com/<org>/<repo>`, with OpenSpec files in its `
 
 OpenSpec owns its artifacts. Planner owns the tracking metadata and progress log in `plan.md`. Both active and archived changes belong to `<org>/<repo>`. Moving a change into the archive preserves ID-based references. The move does not change implementation status, and old filesystem paths do not redirect.
 
+Run `planner describe <plan>` to see which standard OpenSpec artifacts exist in an active or archived change. The `Artifacts` field lists local files named `proposal.md`, `design.md`, `tasks.md`, and `specs/<capability>/spec.md` by their paths relative to the change directory. A change containing only `plan.md` and `.openspec.yaml` shows `none`. Planner skips symbolic links. OpenSpec handles content validation.
+
 ## Browse plans
 
 | Command | Result |

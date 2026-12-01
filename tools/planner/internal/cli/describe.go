@@ -35,10 +35,14 @@ func runDescribe(deps dependencies, root string, names []string, withGitHub bool
 	}
 	var out strings.Builder
 	for i, p := range plans {
+		artifacts, err := p.OpenSpecArtifacts()
+		if err != nil {
+			return err
+		}
 		if i > 0 {
 			out.WriteString("\n\n")
 		}
-		describePlan(&out, p, children[p], findings, review, home, deps.now())
+		describePlan(&out, p, children[p], artifacts, findings, review, home, deps.now())
 	}
 	if err := writeOutput(deps.stdout, out.String()); err != nil {
 		return err
@@ -49,7 +53,7 @@ func runDescribe(deps dependencies, root string, names []string, withGitHub bool
 // describePlan writes one kubectl describe style block: aligned Key: Value
 // lines, with list values on indented lines below their key. With states,
 // each pull request URL is followed by what GitHub reports for it.
-func describePlan(out *strings.Builder, p *plan.Plan, children []*plan.Plan, findings []plan.Finding, review githubReview, home string, now time.Time) {
+func describePlan(out *strings.Builder, p *plan.Plan, children []*plan.Plan, artifacts []string, findings []plan.Finding, review githubReview, home string, now time.Time) {
 	field := func(key, value string) {
 		if value == "" {
 			value = emptyCell
@@ -72,6 +76,13 @@ func describePlan(out *strings.Builder, p *plan.Plan, children []*plan.Plan, fin
 	if p.Directory != "" {
 		field("ID", p.Front.ID)
 		field("Directory", displayPath(p.Directory, home))
+	}
+	if artifacts != nil {
+		if len(artifacts) == 0 {
+			field("Artifacts", "none")
+		} else {
+			list("Artifacts", artifacts)
+		}
 	}
 	field("Repo", p.Repo)
 	field("Type", p.Front.Type)

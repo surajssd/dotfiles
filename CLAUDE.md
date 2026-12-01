@@ -198,7 +198,7 @@ Attribution for vendored rules is recorded in a hand-maintained `rules/README.md
 - `planner set parent <plan> <ref>` replaces `Parent` with a dumped plan (stored as a wikilink), a file path, or a URL, refuses a self reference or a cycle, and leaves `StatusChecked` alone. Clearing a parent is a hand edit.
 - `planner set pr <plan> <url>...` and `planner set issue <plan> <url>...` append URLs to `PullRequests` and `Issues`, skip duplicates, leave `StatusChecked` alone, and print the resulting list. Removing a URL is a hand edit.
 
-The canonical OpenSpec subtree exposes only `openspec/changes/<change>/plan.md` and `openspec/changes/archive/<archived-change>/plan.md`. Artifacts and untracked changes are excluded. Archive moves preserve ID references and do not change implementation status.
+The canonical OpenSpec subtree exposes only `openspec/changes/<change>/plan.md` and `openspec/changes/archive/<archived-change>/plan.md` as plans. For either location, `planner describe <plan>` lists existing `proposal.md`, `design.md`, `tasks.md`, and `specs/<capability>/spec.md` under `Artifacts`, or shows `none`. Archive moves preserve ID references and do not change implementation status.
 
 Directory plans use a non-symlinked `plan.md` with a required stable `ID` (`YYMMDDHHMMSS-name`). Planner treats the directory as one plan, excludes its artifacts, and uses the ID for references and `-o name`. JSON and YAML keep the physical `basename` and metadata `path` and add `ID` and `directory`. Metadata commands edit only `plan.md`; `open` opens the directory. Legacy single-file plans retain their existing behavior.
 
