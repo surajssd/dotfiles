@@ -24,6 +24,8 @@ type FrontMatter struct {
 	SupersededBy         string   `yaml:"SupersededBy"`
 	StatusChecked        string   `yaml:"StatusChecked"`
 	StatusNote           string   `yaml:"StatusNote"`
+
+	StaleDocuments []StaleDocuments `yaml:"StaleDocuments,omitempty"`
 }
 
 // knownKeys are the front matter keys the schema defines; check reports every
@@ -34,6 +36,7 @@ var knownKeys = map[string]bool{
 	"Parent":               true,
 	"Issues":               true,
 	"PullRequests":         true,
+	"StaleDocuments":       true,
 	"ImplementationStatus": true,
 	"SupersededBy":         true,
 	"StatusChecked":        true,

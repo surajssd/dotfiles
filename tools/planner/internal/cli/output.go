@@ -31,6 +31,8 @@ type planRecord struct {
 	StatusChecked        string   `json:"StatusChecked,omitempty" yaml:"StatusChecked,omitempty"`
 	StatusNote           string   `json:"StatusNote,omitempty" yaml:"StatusNote,omitempty"`
 	FrontMatterError     string   `json:"front_matter_error,omitempty" yaml:"front_matter_error,omitempty"`
+
+	StaleDocuments []plan.StaleDocuments `json:"StaleDocuments,omitempty" yaml:"StaleDocuments,omitempty"`
 }
 
 type planList struct {
@@ -53,6 +55,7 @@ func newPlanRecord(p *plan.Plan) planRecord {
 		r.Parent = p.Front.Parent
 		r.Issues = p.Front.Issues
 		r.PullRequests = p.Front.PullRequests
+		r.StaleDocuments = p.Front.StaleDocuments
 		r.ImplementationStatus = p.Front.ImplementationStatus
 		r.SupersededBy = p.Front.SupersededBy
 		r.StatusChecked = p.Front.StatusChecked

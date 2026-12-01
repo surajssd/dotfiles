@@ -24,10 +24,12 @@ scope list (the active plans, or the named ones) and adds the two rules
 marked below. It needs gh on PATH, logged in, and network access.
 
 Front matter keys: Type, ImplementationStatus, StatusChecked, and
-StatusNote are required; Parent, SupersededBy, Issues, and PullRequests
+StatusNote are required; Parent, SupersededBy, Issues, PullRequests, and StaleDocuments
 are optional. Parent and SupersededBy hold a "[[wikilink]]", a path, or a
 URL; Issues and PullRequests hold lists of URLs. Directory plans also require
 ID (twelve digits, a hyphen, and a reference-safe name).
+Each StaleDocuments entry lists the affected Plan as a stable wikilink, a
+Reason, and Documents relative to that plan. Use planner set stale to mark or clear.
 
 Recognised ImplementationStatus values:
 
@@ -56,6 +58,9 @@ Rules:
   successor-not-found   error     the same for SupersededBy
   missing-successor     advisory  ImplementationStatus is Superseded but
                                   SupersededBy is empty
+  stale-document        advisory  a source plan marked this document for revision
+  invalid-stale-document error    a stale record on the source plan has an invalid
+                                  or ambiguous target, reason, or document list
   dead-link             error     a link in the body or in StatusNote names a
                                   plan-style file (twelve digits, a hyphen, a
                                   name) that is not under the root

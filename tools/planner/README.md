@@ -25,6 +25,7 @@ Plans use `plan.md` inside a managed directory or a standalone file at `<root>/g
 | `Type`, `ImplementationStatus`, `StatusChecked`, `StatusNote` | Record the plan type, status, last check date, and summary. |
 | `Parent`, `SupersededBy` | Link related plans using a wikilink, path, or URL. |
 | `Issues`, `PullRequests` | Store lists of tracker and pull request URLs. |
+| `StaleDocuments` | Records which documents need revision because of this plan. Each entry holds the affected `Plan` as a stable wikilink, a `Reason`, and a list of `Documents`. |
 
 Use `Abandoned` for a plan that will not be implemented. `Implemented`, `Superseded`, and `Abandoned` are inactive statuses.
 
@@ -88,6 +89,7 @@ Run `planner get --pr https://github.com/acme/widgets/pull/1` to find every plan
 | `planner log <plan> <title...> < entry.md` | Appends a dated progress entry from a file. |
 | `planner set status <plan> <status> --note "<text>"` | Updates status, checked date, and summary. |
 | `planner set parent <plan> <ref>` | Sets the parent plan. |
+| `planner set stale <source> <affected-plan> <file>... (--reason <text> \| --clear)` | Marks or clears documents that need revision. |
 | `planner set pr <plan> <url>...` | Adds pull request URLs. |
 | `planner set issue <plan> <url>...` | Adds tracker URLs. |
 | `planner set body <plan> --body-file <path>` | Replaces the editable Markdown from a file. Use `--body-file -` to read stdin. |
@@ -107,6 +109,24 @@ The body starts after the YAML front matter and ends at the first `## Progress l
 An identical body leaves the file untouched. An empty input can only replace an empty body. Planner rejects a real progress-log heading in the input or a fence that would hide the existing log. If the replacement needs a final newline before the preserved heading, Planner inserts the plan's line ending.
 
 For a plan named `body`, use `planner get body body` to read its text. Use its full ID or file path with `planner get` to read its metadata.
+
+### Track documents that need revision
+
+When a child plan changes a contract, record the reason on the child. Give paths relative to the affected plan's directory. For a standalone plan, give its Markdown filename. Each file must exist inside the affected plan when you mark it.
+
+```sh
+planner set stale child parent proposal.md specs/client/spec.md --reason "The client contract changed"
+planner set stale child sibling plan.md --reason "The sibling uses the old client contract"
+planner describe parent
+```
+
+The parent's findings identify the child, the affected files, and the reason. `planner check parent` reports a `stale-document` advisory for each source, document, and reason. These advisories remain visible after a source is implemented or archived. Use `planner get -o json child` or `planner get -o yaml child` to read all records owned by the child.
+
+After revising the proposal, run `planner set stale child parent proposal.md --clear`. This clears every reason the child recorded for that file. The spec and sibling still have their own advisories. Repeating a mark with a different reason keeps both reasons.
+
+Clearing also works after a file is renamed or deleted. If the affected plan itself is missing or ambiguous, `planner check child` reports an error. Use the stored full identity or wikilink in place of `parent` to clear the record.
+
+If two Planner edits overlap on the same file, retry the edit that reports a conflict. If a writer was interrupted and the staging file still exists, confirm that the writer has exited before removing the staging file named in the error.
 
 ### Create an OpenSpec change
 

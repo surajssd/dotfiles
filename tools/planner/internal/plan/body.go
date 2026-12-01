@@ -61,8 +61,9 @@ func ReplaceBody(path, replacement string) error {
 	if replacement == parts.text {
 		return nil
 	}
+	original := []byte(parts.front + parts.text + parts.log)
 	if !strings.HasSuffix(parts.front, "\n") {
 		parts.front += eol
 	}
-	return writePlanFile(path, []byte(parts.front+replacement+parts.log))
+	return writePlanFile(path, original, []byte(parts.front+replacement+parts.log))
 }

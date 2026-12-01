@@ -140,6 +140,7 @@ func checkFields(c *Corpus, p *Plan, add addFunc) {
 	}
 	checkReference(c, p, "Parent", p.Front.Parent, "parent-not-found", add)
 	checkReference(c, p, "SupersededBy", p.Front.SupersededBy, "successor-not-found", add)
+	checkStaleDocuments(c, p, add)
 	if p.Front.ImplementationStatus == "Superseded" && strings.TrimSpace(p.Front.SupersededBy) == "" {
 		add(p, "missing-successor", Advisory, "ImplementationStatus is Superseded but SupersededBy is empty")
 	}

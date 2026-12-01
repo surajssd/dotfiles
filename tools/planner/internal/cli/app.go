@@ -75,7 +75,7 @@ single object, anything else a list under items. The keys derived from the
 file are lowercase: name, basename, path, repo, title, and
 front_matter_error, which appears only when the block is missing or does not
 decode. The front matter keys keep their spelling: Type, Parent, Issues,
-PullRequests, ImplementationStatus, SupersededBy, StatusChecked, and
+PullRequests, StaleDocuments, ImplementationStatus, SupersededBy, StatusChecked, and
 StatusNote; an empty one is left out. Directory plans add ID and directory;
 basename remains plan and path points to plan.md. -o name prints effective
 identities (directory IDs or single-file basenames).
@@ -104,7 +104,8 @@ const describeHelp = `Print one block per named plan, kubectl describe style: th
 file (home shown as ~), repository, type, status, checked date and age, parent,
 successor, children, issues, pull requests, the full status note, and the
 planner check findings for that plan. Directory plans also show their ID
-and managed directory.
+and managed directory. Findings include documents marked stale by another plan
+and identify the source plan that holds the record.
 
 --github asks gh pr view for the state of every listed pull request and
 prints it after the URL (OPEN, CLOSED, or MERGED, or the reason gh gave
@@ -176,13 +177,14 @@ func newCommand(deps dependencies) *cobra.Command {
   planner set status           change a plan's status, checked date, and note
   planner set parent           set the parent of a plan
   planner set body             replace the editable Markdown from a file or stdin
+  planner set stale            mark or clear documents affected by a plan
   planner set pr|issue         add pull request or tracker URLs to a plan
   planner version              build information of this binary
 
 Plans include standalone Markdown files named <YYMMDDHHMMSS>-<name>.md under
 <root>/github.com/<org>/<repo>/ with a YAML front matter block that holds
 Type, ImplementationStatus, StatusChecked, and StatusNote, and optionally
-Parent, SupersededBy, Issues, and PullRequests. Directory plans use plan.md
+Parent, SupersededBy, Issues, PullRequests, and StaleDocuments. Directory plans use plan.md
 with a stable ID instead of the filename for references. The plan root comes from
 --root or from the root key in ~/.planner.yaml:
 
@@ -449,7 +451,7 @@ completes commands, flags, plan names, repositories, and statuses.`,
 	if err := setBody.MarkFlagRequired("body-file"); err != nil {
 		panic(err)
 	}
-	set.AddCommand(status, parent, setBody, linksCommand(deps, resolve, complete, "pr", plan.PullRequestsKey), linksCommand(deps, resolve, complete, "issue", plan.IssuesKey))
+	set.AddCommand(status, parent, setBody, staleCommand(resolve, complete), linksCommand(deps, resolve, complete, "pr", plan.PullRequestsKey), linksCommand(deps, resolve, complete, "issue", plan.IssuesKey))
 
 	version := &cobra.Command{
 		Use:   "version",
@@ -463,6 +465,54 @@ completes commands, flags, plan names, repositories, and statuses.`,
 
 	root.AddCommand(get, tree, describe, open, check, create, logCmd, set, version)
 	return root
+}
+
+func staleCommand(resolve func() (string, error), complete completer) *cobra.Command {
+	var reason string
+	var clear bool
+	cmd := &cobra.Command{
+		Use:   "stale <source> <affected-plan> <file>... (--reason <text> | --clear)",
+		Short: "Record or clear documents that a source plan made stale",
+		Long: `Use --reason to record existing files relative to the affected plan's directory.
+For a standalone plan, give its Markdown filename. Repeating a mark adds only
+new documents and reasons. Use --clear to remove all reasons from this source
+for the named files, even after a file is removed. If the affected plan is
+missing or ambiguous, clear by its stored identity or wikilink.
+
+Use planner describe or planner check on the affected plan to see the findings.
+Use planner get -o json or -o yaml on the source plan to read StaleDocuments.`,
+		Example: `  planner set stale child parent proposal.md specs/client/spec.md --reason "The client contract changed"
+  planner set stale child parent proposal.md --clear`,
+		Args: cobra.MinimumNArgs(3),
+		ValidArgsFunction: func(cmd *cobra.Command, args []string, prefix string) ([]string, cobra.ShellCompDirective) {
+			if len(args) < 2 {
+				return complete.plans(cmd, args, prefix)
+			}
+			return nil, cobra.ShellCompDirectiveNoFileComp
+		},
+		RunE: func(cmd *cobra.Command, args []string) error {
+			if !clear && strings.TrimSpace(reason) == "" {
+				return errors.New("give a nonblank --reason to mark documents, or --clear to clear them")
+			}
+			root, err := resolve()
+			if err != nil {
+				return err
+			}
+			c, err := plan.Load(root)
+			if err != nil {
+				return err
+			}
+			source, err := plan.Find(c, args[0])
+			if err != nil {
+				return err
+			}
+			return plan.SetStaleDocuments(c, source, args[1], args[2:], strings.TrimSpace(reason), clear)
+		},
+	}
+	cmd.Flags().StringVar(&reason, "reason", "", "why the documents need revision")
+	cmd.Flags().BoolVar(&clear, "clear", false, "clear this source's reasons for the named documents")
+	cmd.MarkFlagsMutuallyExclusive("reason", "clear")
+	return cmd
 }
 
 // linksCommand builds planner set pr and planner set issue, which differ

@@ -89,6 +89,13 @@ func describePlan(out *strings.Builder, p *plan.Plan, children []*plan.Plan, fin
 	list("Children", names)
 	list("Issues", p.Front.Issues)
 	list("Pull Requests", pullRequestLines(p.Front.PullRequests, states))
+	if len(p.Front.StaleDocuments) > 0 {
+		var entries []string
+		for _, entry := range p.Front.StaleDocuments {
+			entries = append(entries, fmt.Sprintf("%s %q: %s", entry.Plan, entry.Documents, strings.Join(strings.Fields(entry.Reason), " ")))
+		}
+		list("Stale Documents", entries)
+	}
 	field("Note", strings.TrimSpace(p.Front.StatusNote))
 	var problems []string
 	for _, f := range findings {

@@ -1,6 +1,8 @@
 package plan
 
 import (
+	"bytes"
+	"crypto/sha256"
 	"errors"
 	"fmt"
 	"os"
@@ -87,25 +89,43 @@ func EditFile(p *Plan, change Change) (FrontMatter, error) {
 	if err != nil {
 		return FrontMatter{}, fmt.Errorf("%s: %w", p.RelPath, err)
 	}
-	if err := writePlanFile(p.Path, updated); err != nil {
+	if err := writePlanFile(p.Path, data, updated); err != nil {
 		return FrontMatter{}, err
 	}
 	return front, nil
 }
 
-func writePlanFile(path string, data []byte) error {
+func writePlanFile(path string, original, data []byte) error {
 	info, err := os.Stat(path)
 	if err != nil {
 		return err
 	}
-	file, err := os.CreateTemp(filepath.Dir(path), ".planner-*.md")
+	// The staging name is shared by writers of this file. Rename publishes the
+	// edit and releases the name together, so overlapping writes cannot both
+	// replace the same original. A digest also fits maximum-length plan names.
+	nameHash := sha256.Sum256([]byte(filepath.Base(path)))
+	stage := filepath.Join(filepath.Dir(path), fmt.Sprintf(".planner-%x.lock", nameHash[:16]))
+	file, err := os.OpenFile(stage, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o600)
+	if errors.Is(err, os.ErrExist) {
+		return fmt.Errorf("edit in progress for %s; retry after it finishes (staging file %s)", path, stage)
+	}
 	if err != nil {
 		return err
 	}
+	published := false
 	defer func() {
 		_ = file.Close()
-		_ = os.Remove(file.Name())
+		if !published {
+			_ = os.Remove(stage)
+		}
 	}()
+	current, err := os.ReadFile(path)
+	if err != nil {
+		return err
+	}
+	if !bytes.Equal(original, current) {
+		return fmt.Errorf("plan changed during edit: %s; retry with the current plan", path)
+	}
 	if err := file.Chmod(info.Mode().Perm()); err != nil {
 		return err
 	}
@@ -118,7 +138,11 @@ func writePlanFile(path string, data []byte) error {
 	if err := file.Close(); err != nil {
 		return err
 	}
-	return os.Rename(file.Name(), path)
+	if err := os.Rename(stage, path); err != nil {
+		return err
+	}
+	published = true
+	return nil
 }
 
 // fieldEdit is one front matter key with its rendered lines, without the
@@ -225,6 +249,9 @@ func updateFrontMatter(data []byte, edits []fieldEdit) ([]byte, error) {
 }
 
 func renderEdit(edit fieldEdit, eol, indent string) string {
+	if edit.text == "" {
+		return ""
+	}
 	return indent + strings.ReplaceAll(edit.text, "\n", eol+indent) + eol
 }
 
