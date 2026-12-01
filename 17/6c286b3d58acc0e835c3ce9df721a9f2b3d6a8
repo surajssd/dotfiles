@@ -1,0 +1,20 @@
+## Conversation
+The user requested local commits for the pending vendored skills and asked to follow previous vendor updates.
+
+## Actions
+Read the prior OpenSpec commit and its note, inspected the six workflow diffs, and compared every changed SKILL.md byte for byte with Fission-AI/OpenSpec at the revision in the commit message. Validated the commit message and signed and signed off the commit.
+
+## Errors & Mistakes
+None
+
+## Dead Ends
+None
+
+## Hints for Future Agents
+The post-commit hook pushes master. Disable it for local-only commits. Use the committed skills distribution in the upstream repository to verify the generated files.
+
+## Codebase Discoveries
+All six generated workflow files already include the upstream attribution. Their contents match the upstream skill files exactly.
+
+## Open Questions
+None
