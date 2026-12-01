@@ -54,6 +54,7 @@ type Plan struct {
 	Title       string
 	hasTitle    bool
 	Front       FrontMatter
+	body        string
 	HasFront    bool
 	FrontErr    error
 	unknownKeys []string
@@ -304,6 +305,7 @@ func LoadFile(root, filePath string) (*Plan, error) {
 		}
 	}
 	p.Name = shortName(p.Identity)
+	p.body = body
 	p.Title, p.hasTitle, p.links = scanBody(body)
 	if !p.hasTitle {
 		p.Title = p.Name

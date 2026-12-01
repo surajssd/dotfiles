@@ -28,17 +28,17 @@ func runDescribe(deps dependencies, root string, names []string, withGitHub bool
 	findings := plan.Check(c)
 	home, _ := os.UserHomeDir()
 	plans, missing := plan.FindAll(c, names)
-	var states map[string]github.PRState
+	var review githubReview
 	if withGitHub {
-		states = github.FetchPRStates(pullRequestURLs(plans))
-		findings = plan.SortFindings(append(findings, githubFindings(plans, states)...))
+		review = reviewPullRequests(plans)
+		findings = plan.SortFindings(append(findings, review.findings(plans)...))
 	}
 	var out strings.Builder
 	for i, p := range plans {
 		if i > 0 {
 			out.WriteString("\n\n")
 		}
-		describePlan(&out, p, children[p], findings, states, home, deps.now())
+		describePlan(&out, p, children[p], findings, review, home, deps.now())
 	}
 	if err := writeOutput(deps.stdout, out.String()); err != nil {
 		return err
@@ -49,7 +49,7 @@ func runDescribe(deps dependencies, root string, names []string, withGitHub bool
 // describePlan writes one kubectl describe style block: aligned Key: Value
 // lines, with list values on indented lines below their key. With states,
 // each pull request URL is followed by what GitHub reports for it.
-func describePlan(out *strings.Builder, p *plan.Plan, children []*plan.Plan, findings []plan.Finding, states map[string]github.PRState, home string, now time.Time) {
+func describePlan(out *strings.Builder, p *plan.Plan, children []*plan.Plan, findings []plan.Finding, review githubReview, home string, now time.Time) {
 	field := func(key, value string) {
 		if value == "" {
 			value = emptyCell
@@ -89,7 +89,11 @@ func describePlan(out *strings.Builder, p *plan.Plan, children []*plan.Plan, fin
 	}
 	list("Children", names)
 	list("Issues", p.Front.Issues)
-	list("Pull Requests", pullRequestLines(p.Front.PullRequests, states))
+	seenPRs := map[string]bool{}
+	list("Pull Requests", pullRequestLines(p.Front.PullRequests, review.states, seenPRs))
+	if lines := pullRequestLines(review.bodies[p].URLs, review.states, seenPRs); len(lines) > 0 {
+		list("Body Pull Requests", lines)
+	}
 	if len(p.Front.StaleDocuments) > 0 {
 		var entries []string
 		for _, entry := range p.Front.StaleDocuments {
@@ -109,18 +113,24 @@ func describePlan(out *strings.Builder, p *plan.Plan, children []*plan.Plan, fin
 
 // pullRequestLines pads the URLs to one width and appends the state GitHub
 // reports, or returns them as written when no states were fetched.
-func pullRequestLines(urls []string, states map[string]github.PRState) []string {
+func pullRequestLines(urls []string, states map[string]github.PRState, seen map[string]bool) []string {
 	if states == nil {
 		return urls
 	}
 	width := 0
-	for _, url := range urls {
-		width = max(width, len(strings.TrimSpace(url)))
+	var display []string
+	for _, raw := range urls {
+		url := strings.TrimSpace(raw)
+		key := plan.PullRequestLookupURL(url)
+		if !seen[key] {
+			seen[key] = true
+			width = max(width, len(url))
+			display = append(display, url)
+		}
 	}
 	var lines []string
-	for _, url := range urls {
-		url = strings.TrimSpace(url)
-		lines = append(lines, fmt.Sprintf("%-*s  %s", width, url, states[url]))
+	for _, url := range display {
+		lines = append(lines, fmt.Sprintf("%-*s  %s", width, url, states[plan.PullRequestLookupURL(url)]))
 	}
 	return lines
 }

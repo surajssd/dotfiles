@@ -114,10 +114,11 @@ planner check findings for that plan. Directory plans also show their ID
 and managed directory. Findings include documents marked stale by another plan
 and identify the source plan that holds the record.
 
---github asks gh pr view for the state of every listed pull request and
-prints it after the URL (OPEN, CLOSED, or MERGED, or the reason gh gave
-none), and adds the findings of the GitHub rules of planner check. It needs
-gh on PATH, logged in, and network access.
+--github shows the state gh reports for each listed pull request. Body Pull
+Requests shows additional GitHub PR URLs from the editable body in order of
+appearance. Both lists show OPEN, CLOSED, MERGED, or the reason gh could not
+report a state. Findings include the GitHub rules of planner check. This
+option needs gh on PATH, logged in, and network access.
 
 <plan> is a path, a [[wikilink]], a basename, the short NAME shown by planner
 get, or a URL the plan lists. A name that matches no plan is reported after
@@ -179,7 +180,7 @@ func newCommand(deps dependencies) *cobra.Command {
   planner describe <plan>...   every field of a plan, its children, its findings
   planner open <plan>          open a plan file or directory in VS Code
   planner check [<plan>...]    front matter and link findings; exit 1 on errors
-  planner check --github       also compare StatusNote with GitHub's PR states
+  planner check --github       compare PR references in the note and body with GitHub
   planner create <name...>     create a plan for the current repository
   planner log <plan> <title>   append a dated entry to a plan's progress log
   planner set status           change a plan's status, checked date, and note
@@ -368,7 +369,7 @@ completes commands, flags, plan names, repositories, and statuses.`,
 			return runCheck(deps, rootDir, args, checkOpts)
 		},
 	}
-	check.Flags().BoolVar(&checkOpts.github, "github", false, "also compare StatusNote with the pull request states gh reports")
+	check.Flags().BoolVar(&checkOpts.github, "github", false, "compare PR references in the note and body with the states gh reports")
 
 	var newOpts createOptions
 	create := &cobra.Command{

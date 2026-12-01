@@ -155,7 +155,11 @@ planner set status add-frame-tests InProgress --note "Implementation has started
 
 ## Validate plans
 
-Run `planner check [<plan>...]` to find metadata and link problems. Add `--github` to warn when a note calls a closed or merged pull request open. Error findings exit 1.
+Run `planner check [<plan>...]` to find metadata and link problems. Add `--github` to compare the status note and the editable body with GitHub. A stale reference or failed lookup produces an advisory. Advisories alone exit 0. Error findings exit 1.
+
+For example, if the body says “rebase onto the current PR 390 client” and links PR 390 elsewhere, a merge produces a `stale-pr-body` advisory with the URL, GitHub state, and first matching line. The check recognizes wording such as `open PR #390`, `#390 is still open`, and `[the client change](https://github.com/acme/widgets/pull/390) remains open`. A shorthand reference must match exactly one GitHub PR linked in the same plan's body or `PullRequests`. Historical citations can link a finished PR without producing an advisory.
+
+Run `planner describe --github <plan>` to see states for all linked PRs. The `Body Pull Requests` section lists links found only in the editable body in first-appearance order. Both commands skip inline code, fenced code, and the progress log. They fetch each distinct PR once, including when multiple plans link it or a URL includes a trailing slash, query, or fragment.
 
 Run `planner check --help` for schema keys, status values, and validation rules. Duplicate-title warnings exclude plans explicitly superseded by another plan with the same title in the same repository.
 

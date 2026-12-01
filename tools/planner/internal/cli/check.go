@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"path/filepath"
 
-	"github.com/surajssd/dotfiles/tools/planner/internal/github"
 	"github.com/surajssd/dotfiles/tools/planner/internal/plan"
 )
 
@@ -19,9 +18,15 @@ planner get, or a URL the plan lists) only the findings of those plans are
 shown. A name that matches no plan is reported after the table and the exit
 status is 1.
 
---github asks gh pr view for the state of every pull request the plans in
-scope list (the active plans, or the named ones) and adds the two rules
-marked below. It needs gh on PATH, logged in, and network access.
+--github checks the active plans, or the named plans when given. It asks
+gh pr view once per pull request listed in PullRequests or linked by a
+GitHub PR URL in the editable Markdown. It skips code examples and everything
+from the Progress log heading onward. It needs gh on PATH, logged in, and
+network access.
+
+The body rule recognizes wording such as "current PR 390", "open PR #390",
+and "#390 is still open". A Markdown link can identify the PR directly.
+A number alone must match one linked PR in that plan's body or PullRequests.
 
 Front matter keys: Type, ImplementationStatus, StatusChecked, and
 StatusNote are required; Parent, SupersededBy, Issues, PullRequests, and StaleDocuments
@@ -72,8 +77,10 @@ Rules:
   stale-pr-note         advisory  (--github) a sentence of StatusNote calls a
                                   listed pull request open, by URL or #<n>,
                                   while GitHub says CLOSED or MERGED
+  stale-pr-body         advisory  (--github) a body reference treats a CLOSED
+                                  or MERGED pull request as current or open
   pr-state-unknown      advisory  (--github) gh could not report the state of
-                                  a listed pull request URL`
+                                  a listed or body-linked pull request URL`
 
 type checkOptions struct {
 	github bool
@@ -101,8 +108,8 @@ func runCheck(deps dependencies, root string, names []string, opts checkOptions)
 		}
 	}
 	if opts.github {
-		states := github.FetchPRStates(pullRequestURLs(scope))
-		findings = plan.SortFindings(append(findings, githubFindings(scope, states)...))
+		review := reviewPullRequests(scope)
+		findings = plan.SortFindings(append(findings, review.findings(scope)...))
 	}
 	if len(findings) == 0 {
 		if err := writeOutput(deps.stderr, "No findings.\n"); err != nil {
