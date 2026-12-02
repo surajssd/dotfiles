@@ -1,0 +1,20 @@
+## Conversation
+A new laptop stalled after Herdr printed JSON during make install-all. A regular terminal finished, and an existing laptop also finished with two mod-check warnings. The user requested a commit and push after the fix was verified locally.
+
+## Actions
+Reproduced the wait with the old installer, macOS patch, and a fresh Herdr 0.1.18 Spaces mod in a pseudo-terminal. Removed the avatar line from the final hunk's context and made forward and reverse patch checks noninteractive. Verified a full isolated make install-all, fresh and repeated 0.1.16 and 0.1.18 installs, and prompt failure on incompatible source. The tests used the real Herdr mod checker with simulated window commands. ShellCheck, shfmt, Bash syntax validation, diff checks, and commitlint passed. Created a signed and signed-off commit.
+
+## Errors & Mistakes
+The reverse patch check asked "Unreversed (or previously applied) patch detected!  Ignore -R? [y]" with its output redirected. An attempt to defer the post-commit push with an invocation-scoped autosync.remote setting did not work. The hook pushed master before the note could be attached.
+
+## Dead Ends
+The two warnings from herdr-app check also appeared on successful test runs. The stalled install was still running patch before it reached the mod checks.
+
+## Hints for Future Agents
+Use a controlling terminal and a fresh copy of the bundled Spaces mod to reproduce this class of hang. An older patched clone can mask changes in bundled code. To publish branch and notes atomically, disable the automatic post-commit hook for the commit invocation.
+
+## Codebase Discoveries
+Herdr 0.1.18 changed the avatar expression adjacent to the worktree button. The shorter context still matches the 0.1.16 sidebar and preserves the 0.1.18 avatar. The incompatible-source test confirmed that the installer leaves the clone untouched.
+
+## Open Questions
+The affected laptop was unavailable for direct verification.
