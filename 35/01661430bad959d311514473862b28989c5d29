@@ -1,0 +1,20 @@
+## Conversation
+A fresh-laptop review identified setup and shell startup issues. The user selected the optional Oh My Zsh change, explicitly requested removal of the Azure CLI completion, and requested macOS setup documentation. A follow-up asked for equivalent Bash fixes where needed. The user asked why the Kubernetes aliases check for Oh My Zsh and then authorized a commit.
+
+## Actions
+Updated README.md, configs/zshrc, configs/aliases/k8s, and configs/bashrc. Verified interactive zsh startup with and without Oh My Zsh. Tested kubectl and kubecolor combinations, shell reloads, and Vault tab completion in interactive Ubuntu 22.04 shells. Exercised the documented public installation with a local clone, recorded Homebrew calls, and cached Go dependencies. All four Go commands built. Reviewed the full diff, ran Bash and zsh syntax checks, and validated the commit message with commitlint. Signed and signed off the local commit.
+
+## Errors & Mistakes
+A clean account originally reported a missing Oh My Zsh file and "command not found: complete". An intermediate test with kubecolor exposed "compdef: unknown command or service: kubectl" before the kubectl completion had registered. Bash accepted the kubecolor alias as evidence that kubectl was installed. Default shellfmt also reported existing ShellCheck findings, including SC2148 on the shell configuration files.
+
+## Dead Ends
+Guarding only the Oh My Zsh source left Kubernetes completion generation writing into an uninstalled framework directory. Testing the Oh My Zsh brew plugin under a sandbox that blocked the host Homebrew installation produced a fixture-specific permission error. The isolated test supplied a stand-in for brew.
+
+## Hints for Future Agents
+The kube aliases remain usable without Oh My Zsh. Its generated completion files belong under the framework directory only when the loader exists. Bash searches PATH for the kubectl executable independent of aliases and invokes Vault by name for completion. The active post-commit hook pushes master automatically. The commit used a per-command hooks override to keep publication separate.
+
+## Codebase Discoveries
+The package script already installs Go. Running it before make install-all allows the Go commands to build during first setup. On a clean machine, the zsh fallback must initialize compinit before optional completions can register.
+
+## Open Questions
+None for the requested changes.
