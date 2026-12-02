@@ -1,0 +1,20 @@
+## Conversation
+The user said a new laptop was being set up and asked whether anything should improve. A review produced seven findings. The user answered: ignore finding 1 (the yt-playlist-creator skill link) for now, add openspec to essential-brew-overrides.sh for finding 2, use `gh auth login` for finding 3, and remove the azureauth entry for finding 7. Findings 4 to 6 received no answer. The user then asked for a commit and a push.
+
+## Actions
+Read the Makefile, README.md, every installer, configs/zshrc, configs/bashrc, the alias files, the setup scripts in local-bin, and the private installer. Compared `brew leaves` and `brew list --cask` with the package list, checked which referenced commands exist on the machine, and ran installers/install-skills.sh against an empty HOME. Added `openspec` to common_packages, changed the clone-private URL to HTTPS, rewrote README step 4 around `gh auth login`, and removed the azureauth PATH lines from configs/zshrc. Ran shellfmt.sh on the package script, `zsh -n`, `make -n clone-private`, `brew install --dry-run openspec`, and `git ls-remote` on the HTTPS URL with a global Git configuration that held only the output of `gh auth setup-git`. The commit message passed the commitlint validator. The commit is signed and signed off, and the post-commit hook pushed it.
+
+## Errors & Mistakes
+The first PATH check ran `zsh -ic` inside the session shell and still counted one azureauth entry, because the session had inherited the old PATH. Repeating the check with `env -i` showed no entry. `git rev-parse --short HEAD origin/master` failed with "fatal: Needed a single revision"; separate rev-parse calls worked. The four files were already staged when the commit was prepared, although the session had not staged them. The staged diff matched the session edits exactly.
+
+## Dead Ends
+The review first recommended bun plus a global `@fission-ai/openspec` package, because that is how openspec is installed on this machine. A homebrew-core `openspec` formula exists, so the package list needed only one line and no tap.
+
+## Hints for Future Agents
+On this machine ~/.bun/bin/openspec (2.0.0) precedes Homebrew in PATH and shadows a Homebrew openspec. The `.azureauth` entry in the fzf --walker-skip list in configs/zshrc was left on purpose, because the request covered the PATH entry. The existing private clone already used the HTTPS remote. The private gitconfig rewrites git@github.com: to HTTPS and uses `gh auth git-credential`, so HTTPS is the working transport after installation as well.
+
+## Codebase Discoveries
+installers/install-skills.sh still does not link tools/yt-playlist-creator/skill, while README.md, CLAUDE.md, and the component README say it does. An empty HOME received 19 skills and none was yt-playlist-creator. The user chose to leave this for now. The private installer picks the planner root at install time and creates it with mkdir -p, so the plans repository should be cloned before `make install-all`. The Docker formula is only the CLI; the engine on this machine is OrbStack, which no setup step installs. touch-id-for-sudo.sh edits /etc/pam.d/sudo, while Apple's template names /etc/pam.d/sudo_local as the file that survives system updates.
+
+## Open Questions
+Whether to restore the yt-playlist-creator skill link or correct the three documents. Whether to add `herdr` and `bun` to the package list. Whether to document the manual steps (apps, GPG key import, `ssd post-commit`, Oh My Zsh, Touch ID) and the clone order for the plans repository. Whether to move the Touch ID line to /etc/pam.d/sudo_local.
