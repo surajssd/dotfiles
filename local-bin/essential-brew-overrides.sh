@@ -56,23 +56,10 @@ mac_packages=(
     watch
 )
 
-# Cask packages to install only on macOS (one per line, sorted alphabetically).
+# macOS casks that need Homebrew for updates. Omit casks marked auto_updates.
 mac_cask_packages=(
-    discord
     font-fira-code-nerd-font
     git-credential-manager
-    google-chrome
-    iterm2
-    keepingyouawake
-    microsoft-edge
-    notion
-    obsidian
-    protonvpn
-    slack
-    tailscale-app
-    visual-studio-code
-    whatsapp
-    zoom
 )
 
 # Packages to install only on Linux (one per line, sorted alphabetically).
