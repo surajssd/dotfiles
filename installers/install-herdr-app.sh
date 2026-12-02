@@ -58,9 +58,9 @@ if command -v herdr-app >/dev/null 2>&1 && herdr-app status >/dev/null 2>&1; the
         die "Herdr Spaces code has changed. Review dotfiles-spaces/main.js before applying sidebar names."
     fi
     SPACES_PATCH="${CONFIG_DIR}/spaces-fold.patch"
-    if patch --posix -s -F 0 -N --dry-run "${MOD_TEMP}" <"${SPACES_PATCH}" >/dev/null 2>&1; then
-        patch --posix -s -F 0 -N "${MOD_TEMP}" <"${SPACES_PATCH}"
-    elif ! patch --posix -s -F 0 -R --dry-run "${MOD_TEMP}" <"${SPACES_PATCH}" >/dev/null 2>&1; then
+    if patch --posix --force -s -F 0 --dry-run "${MOD_TEMP}" <"${SPACES_PATCH}" >/dev/null 2>&1; then
+        patch --posix --force -s -F 0 "${MOD_TEMP}" <"${SPACES_PATCH}"
+    elif ! patch --posix --force -s -F 0 -R --dry-run "${MOD_TEMP}" <"${SPACES_PATCH}" >/dev/null 2>&1; then
         die "Herdr Spaces code has changed. Review dotfiles-spaces/main.js before adding worktree folding."
     fi
     if ! cmp -s "${MOD_TEMP}" "${MOD_DIR}/main.js"; then

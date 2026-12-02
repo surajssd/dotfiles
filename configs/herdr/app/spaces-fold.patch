@@ -92,8 +92,7 @@
 +    const on = w.active || worktrees?.activeChild;
      const fromIndex = this.pressed === null ? -1 : spaces().findIndex(s => s.id === this.pressed);
      const colors = shared("space.colors") ?? {};
-@@ -495,5 +521,17 @@
-           .when(!tree, el => el.child(h_flex().size(18).flex_none().rounded(5).bg(fill).items_center().justify_center().text_size(10.5).font_bold().text_color("#ffffff").child([...w.name][0]?.toUpperCase() ?? "?")))
+@@ -496,4 +522,16 @@
            .child(div().flex_initial().min_w(SIDE_MIN).truncate().text_color(t.foreground).child(w.name))
 -          .child(g && !w.named ? this.gitTail(g, tree, w.name, t) : div().flex_1()),
 +          .child(g && !w.named ? this.gitTail(g, tree, w.name, t) : div().flex_1())
