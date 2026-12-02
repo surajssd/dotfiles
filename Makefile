@@ -54,4 +54,4 @@ pull-master: ## Pull latest from public + private
 	if [ -d dotfilesprivate ]; then cd dotfilesprivate && git pull --ff origin master; fi
 
 clone-private: ## Clone the private dotfiles repo
-	git clone git@github.com:surajssd/dotfilesprivate.git
+	git clone https://github.com/surajssd/dotfilesprivate.git

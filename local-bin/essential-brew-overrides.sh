@@ -19,6 +19,7 @@ common_packages=(
     k9s
     llm
     node
+    openspec
     procs
     ripgrep
     shellcheck

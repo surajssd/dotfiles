@@ -99,9 +99,6 @@ command -v gpgconf &>/dev/null && gpgconf --launch gpg-agent
 # missing osx commands aliases
 alias sha256sum="shasum -a 256"
 
-# Add azure auth
-export PATH="${PATH}:${HOME}/.azureauth/0.9.5"
-
 # #=================================================================
 # This is commented right now because it is slowing down the shell startup!
 # # Node and NVM related stuff

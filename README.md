@@ -23,7 +23,17 @@ Personal shell configurations, utility scripts, and installation automation for 
    ./local-bin/essential-brew-overrides.sh
    ```
 
-4. If you use private dotfiles, run `make clone-private` after setting up SSH access to the private repository.
+4. If you use private dotfiles, sign in to GitHub with `gh`, which the package script installs. Choose HTTPS as the Git protocol. When `gh` asks whether to authenticate Git with your GitHub credentials, answer yes.
+
+   ```bash
+   gh auth login
+   ```
+
+   Then clone the private repository.
+
+   ```bash
+   make clone-private
+   ```
 
 5. Install the dotfiles. When Go is available, this step also builds `planner`, `asana`, `yt-playlist-creator`, and `diceware`.
 
