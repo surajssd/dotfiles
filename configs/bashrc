@@ -94,9 +94,9 @@ function change-ns() {
     kubectl config set-context $(kubectl config current-context) --namespace $namespace
 }
 
-if command -v kubectl &>/dev/null; then
-    source <(kubectl completion bash)
-    source <(kubectl completion bash | sed 's/kubectl/k/g')
+if type -P kubectl &>/dev/null; then
+    source <(command kubectl completion bash)
+    source <(command kubectl completion bash | sed 's/kubectl/k/g')
 fi
 
 if command -v helm &>/dev/null; then
@@ -161,7 +161,9 @@ export GPG_TTY=$(tty)
 
 #=================================================================
 # Vault bash completion
-complete -C $HOME/.local/bin/vault vault
+if type -P vault &>/dev/null; then
+    complete -C vault vault
+fi
 
 #=================================================================
 # Default editor

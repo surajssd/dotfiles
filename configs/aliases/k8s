@@ -1,4 +1,4 @@
-command -v kubectl &>/dev/null && {
+[[ -r "$ZSH/oh-my-zsh.sh" ]] && command -v kubectl &>/dev/null && {
     if [ ! -f "$ZSH/completions/_kubectl" ]; then
         mkdir -p $ZSH/completions/
         kubectl completion zsh >$ZSH/completions/_kubectl
@@ -7,7 +7,7 @@ command -v kubectl &>/dev/null && {
 }
 
 command -v kubecolor &>/dev/null && {
-    compdef kubecolor=kubectl
+    (( ${+_comps[kubectl]} )) && compdef kubecolor=kubectl
     alias kubectl='kubecolor'
 }
 
@@ -38,6 +38,8 @@ function change-ns() {
 
     kubectl config set-context $(kubectl config current-context) --namespace $namespace
 }
+
+[[ -r "$ZSH/oh-my-zsh.sh" ]] || return 0
 
 if command -v helm &>/dev/null; then
     if [ ! -f "$ZSH/completions/_helm" ]; then

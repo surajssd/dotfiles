@@ -6,16 +6,30 @@ Personal shell configurations, utility scripts, and installation automation for 
 
 ## Quick Setup
 
-Install with `make`. Go is optional; when it is available, installation also builds `planner`, `asana`, `yt-playlist-creator`, and `diceware`.
+1. On a new Mac, run `xcode-select --install` to install the Xcode Command Line Tools for Git and Make. If you want the laptop packages, install Homebrew and follow its shell setup instructions until `brew --version` works. On Linux, start with Git and Make installed. [Homebrew installation guide](https://docs.brew.sh/Installation)
 
-```bash
-cd ~/code
-git clone https://github.com/surajssd/dotfiles
-cd dotfiles
-make install-all
-```
+2. Create the checkout directory and clone the repository.
 
-To include private dotfiles, run `make clone-private` before installation. The optional `dotfilesprivate/` directory is a separate, ignored Git clone.
+   ```bash
+   mkdir -p ~/code
+   cd ~/code
+   git clone https://github.com/surajssd/dotfiles
+   cd dotfiles
+   ```
+
+3. For the macOS laptop packages, run the package script from the checkout. It installs Go before the dotfiles installer builds the Go commands.
+
+   ```bash
+   ./local-bin/essential-brew-overrides.sh
+   ```
+
+4. If you use private dotfiles, run `make clone-private` after setting up SSH access to the private repository.
+
+5. Install the dotfiles. When Go is available, this step also builds `planner`, `asana`, `yt-playlist-creator`, and `diceware`.
+
+   ```bash
+   make install-all
+   ```
 
 ## Installation
 
