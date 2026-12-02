@@ -1,0 +1,20 @@
+## Conversation
+The requested final scope was to skip self-updating apps during Homebrew setup and keep changes only in local-bin/essential-brew-overrides.sh. The user asked to commit and push that change.
+
+## Actions
+Compared the original cask list with brew info --json=v2, removed the 13 macOS entries with auto_updates set to true, and documented the selection rule next to the list. Checked the install requests for macOS and Linux without installing packages. ShellCheck, shfmt, git diff --check, and commitlint passed. Signed and signed off the commit.
+
+## Errors & Mistakes
+The initial count was 14. Checking the actual package list against the metadata established that the correct count was 13. During commit preparation the shell rejected a temporary-file cleanup command before running it. Using unlink for that single file succeeded.
+
+## Dead Ends
+An earlier version also installed a per-user brew.env for manual upgrades. The user narrowed the scope to the setup script, so that change and its local symlink were removed.
+
+## Hints for Future Agents
+The list is curated. Check the auto_updates field in Homebrew cask metadata when changing it. Keep manual upgrade configuration separate unless requested.
+
+## Codebase Discoveries
+The common cask list still contains claude-code, and the macOS-specific casks are font-fira-code-nerd-font and git-credential-manager. The existing update.sh has its own cask upgrade policy.
+
+## Open Questions
+None.
