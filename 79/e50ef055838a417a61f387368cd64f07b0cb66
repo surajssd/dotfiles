@@ -1,0 +1,35 @@
+## Intent & Decisions
+The user decided to stop shipping agent rules from this repository. The five rule files were byte-identical to upstream abatilo/vimrc@d4e1614 and were never edited here, and the agent guide is now kept outside this repository. The user chose to remove the whole feature (files, installer, fetch script, Make targets, documentation) over keeping empty machinery. Externally sourced private files are refreshed only on make update, through one generic target.
+Explicit rejections: keeping the scripts and targets as no-ops; turning fetch-external-rules into an offline check; rewriting Git history to remove the old files.
+
+## Actions & Verification
+Outside the diff: ran make install-all, after which ~/.claude/rules held no link into this repository.
+Checks and results:
+- make -n update shows fetch-private after fetch-external-skills and before the installers.
+- make help lists no install-rules or fetch-external-rules target.
+- make fetch-private exits 0 and does nothing when the private script is not executable.
+- rg for "install-rules|fetch-external-rules|RULES_SKIP|claude/rules" finds nothing in this repository.
+- make install-all exited 0.
+Limits: the transition on a second machine was not run.
+
+## Errors & Mistakes
+None in this repository.
+
+## Attempts & Outcomes
+None.
+
+## Findings & Constraints
+- The first make update that pulls this commit fails once. Make has parsed the old Makefile, whose update target runs installers/fetch-external-rules.sh, and the pull has just deleted that script. A second run succeeds.
+- A machine with only this public clone keeps five dead symlinks in ~/.claude/rules, because the installer that pruned them is gone. Remove them by hand.
+- installers/lib.sh is unchanged on purpose. fetch-external-skills.sh, install-local-bin.sh, install-skills.sh, and the optional private scripts use it. The comment on inject_attribution still names abatilo/vimrc as an example of an unlicensed upstream. It was left alone as out of scope.
+- fetch-private mirrors install-private: one generic hand-off, so this repository stays agnostic about what the private clone fetches. See the note on 2b55710.
+- Before this commit, all five files matched upstream d4e1614 byte for byte (diff against the raw upstream files), so nothing local was lost.
+
+## Relevant Files & Commits
+- 6a70811 added the rules and their installer.
+- c0cfb95 froze the rules in preserve mode after upstream deleted its rules/ directory. Its note explains the bash 3.2 and EXIT-trap constraints in installers/lib.sh.
+- 2b55710 introduced the private installation hand-off that fetch-private follows.
+- Makefile holds the update and fetch-private targets.
+
+## Open Questions
+None.
