@@ -1,0 +1,20 @@
+## Intent & Decisions
+Open worktree changes or the changes introduced by one commit as side-by-side diffs in a fresh VS Code window. Show separate staged and unstaged comparisons for a partially staged path. Hide Chat in new review workspaces.
+
+## Actions & Verification
+Installed the command through make install-local-bin. Verified the generated workspace setting for the hidden sidebar. Git fixtures covered root and merge commits, linked worktrees, renames, deletions, conflicts, symlinks, unusual pathnames, and SHA-256. A live VS Code check confirmed five pinned diff tabs in one trusted window and cleanup after it closed. ShellCheck, shfmt, Bash syntax validation, the staged whitespace check, and commitlint passed.
+
+## Errors & Mistakes
+The initial system-temporary workspace opened in Restricted Mode even though the repository was trusted. Moving the workspace into Git metadata preserved trust in the tested checkout. Early diff tabs also showed identical titles for the staged and unstaged versions of a file. Snapshot labels now distinguish them.
+
+## Attempts & Outcomes
+A VS Code test profile under a long macOS temporary path exceeded the socket path limit. Repeating the isolated test under a shorter path allowed startup. The local notes ref had an unrelated unpublished note, so the outgoing note was prepared from the remote history to keep the push scoped.
+
+## Findings & Constraints
+The temporary workspace gives every diff an explicit destination. The worktree side of an unstaged or untracked regular file is editable. Historical and staged content uses read-only snapshots. A separate waiting CLI invocation keeps the snapshots available until the window closes. A read-only Git directory requires a system temporary directory and may prompt for workspace trust.
+
+## Relevant Files & Commits
+installers/install-local-bin.sh links the executable automatically. local-bin/util.sh supplies the shared stderr helper.
+
+## Open Questions
+None
