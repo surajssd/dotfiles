@@ -37,7 +37,7 @@ Renamed spaces show only their custom name in the sidebar. Unnamed spaces keep t
 
 In the expanded sidebar, click the chevron at the right of a repository space to hide or show its worktree spaces. Navigating to the repository or one of its worktrees expands the group. You can collapse the group again while a worktree is active. Its terminal stays visible and the repository row is highlighted. Herdr remembers each group's setting across restarts. The compact sidebar shows every worktree.
 
-With Herdr running, the installer clones the bundled `spaces` mod as `dotfiles-spaces` and the `main` layout as `dotfiles-main`, preserving the layout sizes and other layout adjustments. It applies the sidebar changes, checks the mod, and selects the custom layout. If Herdr is closed, open it and rerun `./installers/install-herdr-app.sh` to complete the sidebar setup.
+With Herdr running, the installer clones the bundled `sheet-side` mod as `dotfiles-sheet-side`, uses it for the sidebar's Spaces list, and the `main` layout as `dotfiles-main`, preserving the layout sizes and other layout adjustments. It applies the sidebar changes, checks the mod, and selects the custom layout. If Herdr is closed, open it and rerun `./installers/install-herdr-app.sh` to complete the sidebar setup.
 
 The clones stay in `~/.config/herdr-app` and survive restarts. Repeated installation preserves the clones and reapplies the sidebar changes. Herdr does not update clones after an app upgrade. Switch back to `main` through the layout picker to restore the bundled sidebar.
 

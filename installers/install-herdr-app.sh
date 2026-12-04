@@ -20,12 +20,12 @@ link_tree dir "${CONFIG_DIR}/mods" "${HERDR_APP_DIR}/mods"
 ln -sf "${CONFIG_DIR}/keys.json" "${HERDR_APP_DIR}/keys.json"
 
 export HERDR_APP_HOME="${HERDR_APP_DIR}"
-MOD_DIR="${HERDR_APP_HOME}/mods/dotfiles-spaces"
+MOD_DIR="${HERDR_APP_HOME}/mods/dotfiles-sheet-side"
 LAYOUT_FILE="${HERDR_APP_HOME}/layouts/dotfiles-main.json"
 
 if command -v herdr-app >/dev/null 2>&1 && herdr-app status >/dev/null 2>&1; then
     if [[ ! -d "${MOD_DIR}" ]]; then
-        herdr-app "do" mod.clone '{"name":"spaces","as":"dotfiles-spaces"}'
+        herdr-app "do" mod.clone '{"name":"sheet-side","as":"dotfiles-sheet-side"}'
     fi
 
     MKTEMP=(mktemp)
@@ -54,17 +54,17 @@ if command -v herdr-app >/dev/null 2>&1 && herdr-app status >/dev/null 2>&1; the
         print
     }
     END { if (matches != 1) exit 1 }
-' "${MOD_DIR}/main.js" >"${MOD_TEMP}"; then
-        die "Herdr Spaces code has changed. Review dotfiles-spaces/main.js before applying sidebar names."
+' "${MOD_DIR}/spaces.js" >"${MOD_TEMP}"; then
+        die "Herdr Spaces code has changed. Review dotfiles-sheet-side/spaces.js before applying sidebar names."
     fi
     SPACES_PATCH="${CONFIG_DIR}/spaces-fold.patch"
     if patch --posix --force -s -F 0 --dry-run "${MOD_TEMP}" <"${SPACES_PATCH}" >/dev/null 2>&1; then
         patch --posix --force -s -F 0 "${MOD_TEMP}" <"${SPACES_PATCH}"
     elif ! patch --posix --force -s -F 0 -R --dry-run "${MOD_TEMP}" <"${SPACES_PATCH}" >/dev/null 2>&1; then
-        die "Herdr Spaces code has changed. Review dotfiles-spaces/main.js before adding worktree folding."
+        die "Herdr Spaces code has changed. Review dotfiles-sheet-side/spaces.js before adding worktree folding."
     fi
-    if ! cmp -s "${MOD_TEMP}" "${MOD_DIR}/main.js"; then
-        cat "${MOD_TEMP}" >"${MOD_DIR}/main.js"
+    if ! cmp -s "${MOD_TEMP}" "${MOD_DIR}/spaces.js"; then
+        cat "${MOD_TEMP}" >"${MOD_DIR}/spaces.js"
     fi
     herdr-app check "${MOD_DIR}"
 
@@ -93,10 +93,11 @@ if command -v herdr-app >/dev/null 2>&1 && herdr-app status >/dev/null 2>&1; the
     fi
 
     jq --arg toast "${toast_mod}" '
-    if ([.. | objects | select(.mod? == "spaces" or .mod? == "dotfiles-spaces")] | length) != 1 then
-        error("expected one Spaces mod in dotfiles-main")
+    def spaces_list: objects | select((.mod? == "sheet-side" or .mod? == "dotfiles-sheet-side") and .props?.part? == "spaces");
+    if ([.. | spaces_list] | length) != 1 then
+        error("expected one Spaces list in dotfiles-main")
     else
-        (.. | objects | select(.mod? == "spaces") | .mod) = "dotfiles-spaces"
+        (.. | spaces_list | .mod) = "dotfiles-sheet-side"
     end | if $toast != "" then .toast = $toast
           elif .toast == "dotfiles-macos-toast" then del(.toast)
           else . end

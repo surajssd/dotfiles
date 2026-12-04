@@ -1,29 +1,33 @@
---- main.js
-+++ main.js
-@@ -88,4 +88,5 @@
+--- spaces.js
++++ spaces.js
+@@ -129,6 +129,7 @@
+       for (const state of Object.values(this.reconnecting)) state.busy = false;
      } catch { this.reconnecting = {}; }
      try { this.folded = new Set(JSON.parse(localStorage.getItem("machines.folded") ?? "[]")); } catch { this.folded = new Set(); }
 +    try { this.foldedRepos = new Set(JSON.parse(localStorage.getItem("worktrees.folded") ?? "[]")); } catch { this.foldedRepos = new Set(); }
+     if (checking()) return;
      this.refreshMachines(cx);
-     cx.timer.every(15000, cx => this.refreshMachines(cx));
-@@ -294,22 +295,46 @@
-     return this.ordering && now - this.ordering.at >= 1000
-       && this.ordering.machines.every(name => machines().some(m => m.name === name && m.layout === "ready"));
-+  }
-+
+     cx.timer.every(15000, cx => { if (window()?.visible) this.refreshMachines(cx); });
+@@ -358,8 +359,14 @@
+       && this.ordering.machines.every(name => ms.some(m => m.name === name && m.layout === "ready"));
+   }
+ 
 +  setWorktreesFolded(repo, folded) {
 +    if (folded) this.foldedRepos.add(repo);
 +    else if (!this.foldedRepos.delete(repo)) return;
-+    localStorage.setItem("worktrees.folded", JSON.stringify([...this.foldedRepos]));
-   }
-
++    this.save("worktrees.folded", [...this.foldedRepos]);
++  }
++
    // Spaces in order, each worktree space moved under its main checkout's.
--  ordered() {
-+  ordered(compact) {
-     const sp = spaces(), ps = panes();
-     const ready = (w) => this.shown.has(w.id) || where(w, ps) in this.git || Date.now() - (this.born[w.id] ??= Date.now()) > 1500;
-     for (const w of sp) if (!this.shown.has(w.id) && ready(w)) this.shown.add(w.id);
-     const list = sp.map((w, i) => ({ w, i, g: this.git[where(w, ps)] ?? null }));
+-  ordered(sp, ms) {
++  ordered(sp, ms, compact) {
+     const { locations } = spaceLocations(sp, panes());
+     const now = Date.now();
+     const list = sp.map((w, i) => {
+@@ -368,6 +375,11 @@
+         this.shown.add(w.id);
+       return { w, i, g: this.git[key] ?? null };
+     });
 +    const selected = list.find(r => r.w.active);
 +    if (selected && selected.w.id !== this.lastActiveSpace) {
 +      this.pendingWorktreeReveal = this.lastActiveSpace ? selected.w.id : null;
@@ -31,17 +35,22 @@
 +    }
      const mains = new Set(list.filter((r) => r.g && !r.g.linked).map((r) => r.g.repo));
      const nested = (r) => r.g?.linked && mains.has(r.g.repo);
+     const worktrees = new Map();
+@@ -377,13 +389,27 @@
+       worktrees.get(r.g.repo).push({ ...r, tree: true });
+     }
      const out = [];
 +    const hidden = new Set();
      const placed = new Set(); // repos whose worktrees are listed (under the first of its spaces)
      for (const r of list) {
        if (nested(r)) continue;
--      out.push({ ...r, tree: null });
-+      const parent = { ...r, tree: null };
+-      out.push({ ...r, tree: false });
++      const parent = { ...r, tree: false };
 +      out.push(parent);
        if (!r.g || r.g.linked || placed.has(r.g.repo)) continue;
        placed.add(r.g.repo);
-       const kids = list.filter((k) => nested(k) && k.g.repo === r.g.repo);
+-      for (const k of worktrees.get(r.g.repo) ?? []) out.push(k);
++      const kids = worktrees.get(r.g.repo) ?? [];
 +      if (kids.length && this.shown.has(r.w.id)) {
 +        if (selected?.w.id === this.pendingWorktreeReveal && selected?.g?.repo === r.g.repo) {
 +          this.pendingWorktreeReveal = null;
@@ -53,47 +62,59 @@
 +          if (folded) kids.forEach(k => hidden.add(k.w.id));
 +        }
 +      }
-       kids.forEach((k, n) => out.push({ ...k, tree: n === kids.length - 1 ? "└─" : "├─" }));
++      for (const k of kids) out.push(k);
      }
-@@ -333,10 +358,11 @@
+     // Simulate the batch so later indexes include earlier moves. An attempted
+     // write can lose a sync conflict: allow the echo to settle before retrying.
+@@ -404,12 +430,13 @@
+       }
        this.ordering.machines = [...moved];
      }
 -    return out.filter(r => this.shown.has(r.w.id));
 +    return out.filter(r => this.shown.has(r.w.id) && !hidden.has(r.w.id));
    }
-
+ 
    // The rows, under a header per machine once one isn't this computer.
-   grouped(t, collapsed) {
--    const rows = this.ordered();
-+    const rows = this.ordered(collapsed);
+   grouped(t, collapsed, sp, ms, colors) {
+-    const rows = this.ordered(sp, ms);
++    const rows = this.ordered(sp, ms, collapsed);
 +    const activeRow = r => r.w.active || r.worktrees?.activeChild;
-     const draw = (r) => (collapsed ? this.compact(r, t) : this.row(r, t));
-     // Where the active space's row lands among the children this returns: the list scrolls by its direct
-@@ -353,5 +379,5 @@
+     const fromIndex = this.pressed === null ? -1 : sp.findIndex(s => s.id === this.pressed);
+     const draw = r => {
+       const fill = markFill(t, colors[r.w.id]);
+@@ -428,7 +455,7 @@
+     const loadingRow = m => h_flex().id(`machine-loading-${m ?? "local"}`).h(28).flex_none().px(collapsed ? 0 : 8).items_center().when(collapsed, el => el.justify_center()).text_size(12).text_color(t.dim).child(collapsed ? "…" : "Loading…");
      if (!remote.length) {
        if (loading(null) && !rows.length) return [loadingRow(null)];
 -      this.activeAt = rows.findIndex(r => r.w.active);
 +      this.activeAt = rows.findIndex(activeRow);
        return rows.map(draw);
      }
-@@ -412,5 +438,5 @@
+     const machineNames = [null, ...remote];
+@@ -487,7 +514,7 @@
+             .on_click((_e, cx) => { cx.stop_propagation(); cx.write_to_clipboard(login); this.copiedLogin = login; cx.notify(); })
              .child(this.copiedLogin === login ? "Copied" : "Copy")))] : [];
        const items = [cell(head), ...guidance, ...(folded ? [] : mine.length ? mine.map(draw) : [loading(m) ? loadingRow(m) : cell(empty)])];
 -      const first = folded ? -1 : mine.findIndex(r => r.w.active);
 +      const first = folded ? -1 : mine.findIndex(activeRow);
        if (first >= 0) this.activeAt = before + 1 + guidance.length + first;
        before += items.length;
-@@ -442,6 +468,6 @@
+       return items;
+@@ -523,8 +550,8 @@
+       .when(g.behind > 0, (el) => el.child(div().flex_none().child(`\u2193${g.behind}`)));
    }
-
--  row({ w, i, g, tree }, t) {
+ 
+-  row({ w, i, g, tree }, t, fill, fromIndex, sp) {
 -    const on = w.active;
-+  row({ w, i, g, tree, worktrees }, t) {
++  row({ w, i, g, tree, worktrees }, t, fill, fromIndex, sp) {
 +    const on = w.active || worktrees?.activeChild;
-     const fromIndex = this.pressed === null ? -1 : spaces().findIndex(s => s.id === this.pressed);
-     const colors = shared("space.colors") ?? {};
-@@ -496,4 +522,16 @@
-           .child(div().flex_initial().min_w(SIDE_MIN).truncate().text_color(t.foreground).child(w.name))
+     const emoji = EMOJI.exec(w.name)?.[0];
+     const letters = lettersOn();
+     return v_flex()
+@@ -577,7 +604,19 @@
+           .when(!tree && !letters, el => el.child(h_flex().w(15).flex_none().items_center().justify_center()
+             .child(emoji ? div().text_size(13).child(emoji) : div().size(9).rounded(3).bg(fill))))
+           .child(div().flex_initial().min_w(SIDE_MIN).truncate().text_color(on ? t.foreground : t.muted).child(emoji && !tree ? w.name.slice(emoji.length).trimStart() : w.name))
 -          .child(g && !w.named ? this.gitTail(g, tree, w.name, t) : div().flex_1()),
 +          .child(g && !w.named ? this.gitTail(g, tree, w.name, t) : div().flex_1())
 +          .when(Boolean(worktrees), el => el.child(
@@ -110,3 +131,4 @@
 +          )),
        );
    }
+ 
