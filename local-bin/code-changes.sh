@@ -10,6 +10,7 @@ usage() {
 Usage: code-changes.sh [--last | --commit <hash>]
 
 Open each change as a side-by-side diff in a new VS Code worktree window.
+Workspace Trust is disabled for the review window.
 
   code-changes.sh                   Review staged, unstaged and untracked files.
   code-changes.sh --last            Review the changes introduced by HEAD.
@@ -187,7 +188,7 @@ file_uri() {
     jq -nr --arg path "$1" '$path | split("/") | map(@uri) | join("/") | "file://" + . + "?diff"'
 }
 
-code --new-window "$workspace"
+code --new-window --disable-workspace-trust "$workspace"
 (
     trap '' HUP
     trap 'rm -rf -- "$scratch"' EXIT
