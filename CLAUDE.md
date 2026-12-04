@@ -18,7 +18,6 @@ Both repositories mirror the same structure:
 - `configs/` - Shell configurations, git configs, and tool settings
 - `local-bin/` - Custom utility scripts
 - `skills/` - Agent skills in `SKILL.md` format (symlinked to `~/.claude/skills/` and `~/.agents/skills/`)
-- `rules/` - Agent rule `.md` files (symlinked to `~/.claude/rules/`)
 - `tools/planner/` - Go module for the `planner` command (public repo only, installed with `go install`)
 - `tools/asana/` - Go module for the `asana` task-creation command (public repo only, installed with `go install`)
 - `tools/yt-playlist-creator/` - Go module for private YouTube playlists, with its agent skill in `skill/` (public repo only, installed with `go install`)
@@ -30,7 +29,7 @@ Both repositories mirror the same structure:
 ### Installation
 
 ```bash
-# Install all configs, scripts, skills, rules, and Go commands
+# Install all configs, scripts, skills, and Go commands
 make install-all
 
 # Install only scripts to ~/.local/bin
@@ -41,9 +40,6 @@ make install-configs
 
 # Install only agent skills to ~/.claude/skills and ~/.agents/skills
 make install-skills
-
-# Install only agent rules to ~/.claude/rules
-make install-rules
 
 # Build and install the planner Go command (skipped when go is absent)
 make install-planner
@@ -60,13 +56,13 @@ make install-diceware
 # Download external skills (mattpocock, bastos, blader, Fission-AI) into skills/, also run by 'make update'
 make fetch-external-skills
 
-# Verify vendored rules in rules/ (fetches any fetch-mode entries) — also run by 'make update'
-make fetch-external-rules
+# Refresh externally sourced files in the optional private dotfiles, also run by 'make update'
+make fetch-private
 
 # Pull latest from both public and private repos
 make pull-master
 
-# Update from upstream and reinstall (pull-master + fetch-external-skills + fetch-external-rules + install-all)
+# Update from upstream and reinstall (pull-master + fetch-external-skills + fetch-private + install-all)
 make update
 
 # Clone the private dotfiles repository
@@ -81,7 +77,6 @@ make clone-private
   - Linux: Uses `bashrc`, `gpg-agent-linux.conf`, k9s skin to `~/.config/k9s/skins/`
   - Both: `gitignore`, `terraformrc`, `tmux.conf`, `starship.toml`, herdr config to `~/.config/herdr/config.toml`
 - **Skills**: `make install-skills` symlinks skills from `skills/`, `tools/yt-playlist-creator/skill/`, and, when present, `dotfilesprivate/skills/` to `~/.claude/skills/` (Claude Code) and `~/.agents/skills/` (vendor-neutral path read by Codex, Gemini, opencode, and Copilot CLI). Private skills take precedence when names match.
-- **Rules**: Symlinked from `rules/` to `~/.claude/rules/` (Claude Code's global rules path)
 - **Planner**: Built from `tools/planner/` by `installers/install-planner.sh` with `go -C tools/planner install .` into `$(go env GOPATH)/bin`. When `go` is absent the installer prints an `ℹ️` line and skips; when present, the build may download Go modules or a toolchain and a build failure fails `make install-all`
 - **Asana**: Built from `tools/asana/` by `installers/install-asana.sh` with `go -C tools/asana install .`, under the same conditions as Planner
 - **Private files**: Installed by the private repository's own entry point when the optional clone exists
@@ -102,7 +97,7 @@ All shell scripts must follow these standards:
 
 ### Symlink-Based Installation
 
-Installers normally create symlinks so that `git pull` immediately updates active configs and scripts; `planner`, `asana`, `yt-playlist-creator`, and `diceware` are compiled Go commands that need their `make install-<command>` target after a pull. Public installers use absolute paths via `realpath` or `pwd`. The `install-all` target invokes the optional private installer once. The skills installer also links the optional private skills directly, so `make install-skills` installs both sets without running unrelated private installation steps. The shared symlink-loop logic (`link_tree`, `prune_dead_symlinks`) and the vendoring helpers (`die`, clone cache, `inject_attribution`) live in `installers/lib.sh`, sourced by `install-local-bin.sh`, `install-skills.sh`, `install-rules.sh`, and the `fetch-external-*.sh` scripts.
+Installers normally create symlinks so that `git pull` immediately updates active configs and scripts; `planner`, `asana`, `yt-playlist-creator`, and `diceware` are compiled Go commands that need their `make install-<command>` target after a pull. Public installers use absolute paths via `realpath` or `pwd`. The `install-all` target invokes the optional private installer once, and the `update` target invokes the optional private `fetch.sh` once through `fetch-private`. The skills installer also links the optional private skills directly, so `make install-skills` installs both sets without running unrelated private installation steps. The shared symlink-loop logic (`link_tree`, `prune_dead_symlinks`) and the vendoring helpers (`die`, clone cache, `inject_attribution`) live in `installers/lib.sh`, sourced by `install-local-bin.sh`, `install-skills.sh`, and `fetch-external-skills.sh`.
 
 ### OS-Specific Config Handling
 
@@ -164,21 +159,6 @@ Some skills are vendored (copied) from upstream repos rather than authored here.
 Fetched skills are committed to the repo. Run `make fetch-external-skills` to refresh them; the script prints the upstream commit SHA(s), which should be recorded in the commit message. This script is intentionally NOT part of `install-all` (so plain installs never fetch skills; public installers use the network only for Go module or toolchain downloads for `planner`, `asana`, `yt-playlist-creator`, and `diceware`, and only when Go is present), but `make update` runs it after `pull-master` and before `install-all`, so a full update also refreshes the vendored skills. `install-skills.sh` then symlinks the vendored directories like any other local skill.
 
 The `openspec-explore`, `openspec-propose`, `openspec-apply-change`, `openspec-verify-change`, `openspec-sync-specs`, and `openspec-archive-change` skills use `fetch` mode from [`Fission-AI/OpenSpec`](https://github.com/Fission-AI/OpenSpec). Preserve these generated upstream files. They require the `openspec` CLI. `openspec-sync-specs` supports specification updates during archiving. Invoke skills as `/openspec-propose` in Claude Code or `$openspec-propose` in Codex.
-
-## Adding Agent Rules
-
-Each rule is a standalone `.md` file under `rules/` containing plain-markdown instructions read by Claude Code as global guidance. After adding or modifying rules, run `make install-rules` to symlink them to `~/.claude/rules/`.
-
-### Vendored external rules
-
-Some rules are vendored (copied) from upstream repos. `installers/fetch-external-rules.sh` drives this via the same pipe-delimited registry / two-mode (`fetch`/`preserve`) pattern as `fetch-external-skills.sh`, but operates per-file on `.md` rules:
-
-- **`fetch`**: clone the upstream repo, copy the rule `.md` into `rules/<name>` verbatim (no frontmatter or attribution is injected — rules are plain markdown). No rule currently uses this mode.
-- **`preserve`**: the rule is already vendored and either locally customised or no longer available upstream; the script verifies it exists and reports its source but never overwrites it. The `simple`, `comments`, `commit-notes`, `simplified-technical-english`, and `subtractive-engineering` rules use this mode. They were vendored from [`abatilo/vimrc`](https://github.com/abatilo/vimrc) at `d4e1614`, and upstream later deleted its `rules/` directory in favour of a single `AGENTS.md`, so the files are frozen at that version.
-
-Fetched rules are committed to the repo. Run `make fetch-external-rules` to refresh them; the script prints the upstream commit SHA, which should be recorded in the commit message. This script is intentionally NOT part of `install-all` (same offline reasoning as the skills fetch), but `make update` does run it — after `fetch-external-skills` and before `install-all` — so a full update also refreshes the vendored rules. `install-rules.sh` then symlinks the vendored files like any other local rule.
-
-Attribution for vendored rules is recorded in a hand-maintained `rules/README.md` (not generated by the fetch script). When the registry changes, update that README alongside the fetch. `install-rules.sh` skips `README.md` (listed in its `RULES_SKIP` array) so it is never symlinked into `~/.claude/rules/`.
 
 ## Planner
 
@@ -263,6 +243,5 @@ Run `gofmt -w *.go cmd/diceware/*.go`, `go vet ./...`, `golangci-lint run`, `go 
 - The private repository (`dotfilesprivate/`) is a separate standalone git clone, not a submodule
 - Installation scripts assume both repos are present and will attempt to process both
 - Symlinks mean changes in this repo are immediately reflected in home directory
-- The `make update` command pulls latest from both repositories, refreshes the vendored external skills and rules, and reinstalls
+- The `make update` command pulls latest from both repositories, refreshes the vendored external skills and the externally sourced private files, and reinstalls
 - The `install-local-bin.sh` installer skips files listed in its `LOCAL_BIN_SKIP` array (e.g. `util.sh`, a shared library, and `git-autopush-post-commit`, a git hook script — neither belongs in PATH). If you add another library or hook file to `local-bin/`, add its basename to `LOCAL_BIN_SKIP`
-- The `install-rules.sh` installer skips files listed in its `RULES_SKIP` array (e.g. `README.md`, the hand-maintained attribution file — not a rule). If you add another non-rule file to `rules/`, add its basename to `RULES_SKIP`

@@ -1,7 +1,7 @@
 .DEFAULT_GOAL := help
 
 # Symlink installers (delegate to scripts)
-.PHONY: install-configs install-local-bin install-skills install-rules install-planner install-asana install-yt-playlist-creator install-diceware install-private fetch-external-skills fetch-external-rules
+.PHONY: install-configs install-local-bin install-skills install-planner install-asana install-yt-playlist-creator install-diceware install-private fetch-external-skills fetch-private
 # Orchestration / maintenance
 .PHONY: install install-all update pull-master clone-private help
 
@@ -17,9 +17,6 @@ install-local-bin: ## Install scripts to ~/.local/bin
 
 install-skills: ## Install public and private agent skills to ~/.claude/skills and ~/.agents/skills
 	./installers/install-skills.sh
-
-install-rules: ## Install agent rules to ~/.claude/rules
-	./installers/install-rules.sh
 
 install-planner: ## Build and install the planner Go command (skipped when go is absent)
 	./installers/install-planner.sh
@@ -39,15 +36,15 @@ install-private: ## Install the optional private dotfiles
 fetch-external-skills: ## Download external skills (mattpocock, bastos, blader, Fission-AI) into skills/, also run by 'make update'
 	./installers/fetch-external-skills.sh
 
-fetch-external-rules: ## Verify vendored rules in rules/ (fetches any fetch-mode entries) — also run by 'make update'
-	./installers/fetch-external-rules.sh
+fetch-private: ## Refresh externally sourced files in the optional private dotfiles, also run by 'make update'
+	@if [ -x dotfilesprivate/fetch.sh ]; then ./dotfilesprivate/fetch.sh; fi
 
 install: install-all ## Alias for install-all
 
-install-all: install-configs install-local-bin install-skills install-rules install-planner install-asana install-yt-playlist-creator install-diceware ## Install everything
+install-all: install-configs install-local-bin install-skills install-planner install-asana install-yt-playlist-creator install-diceware ## Install everything
 	$(MAKE) install-private
 
-update: pull-master fetch-external-skills fetch-external-rules install-all ## Pull latest, refresh external skills + rules, then reinstall
+update: pull-master fetch-external-skills fetch-private install-all ## Pull latest, refresh external skills and private files, then reinstall
 
 pull-master: ## Pull latest from public + private
 	git pull --ff origin master

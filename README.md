@@ -50,7 +50,6 @@ Use individual targets to install only what you need. Run `make help` for all ta
 | `make install-configs` | [Shell and tool configs](configs/) into the home directory; zsh on macOS, bash on Linux. |
 | `make install-local-bin` | [Utility scripts](local-bin/) into `~/.local/bin/`. |
 | `make install-skills` | [Agent skills](skills/) into `~/.claude/skills/` and `~/.agents/skills/`. |
-| `make install-rules` | [Agent rules](rules/) into `~/.claude/rules/`. |
 | `make install-planner` | The [Planner command](tools/planner/) into `$(go env GOPATH)/bin`. |
 | `make install-asana` | The [Asana command](tools/asana/) into `$(go env GOPATH)/bin`. |
 | `make install-yt-playlist-creator` | The [playlist command](tools/yt-playlist-creator/) into `$(go env GOPATH)/bin`. |
@@ -68,7 +67,7 @@ Installation scripts live in [installers/](installers/).
 make update
 ```
 
-This pulls the public repository and the private clone when present, refreshes vendored skills and rules, then reinstalls everything. Use `make pull-master` to pull without reinstalling.
+This pulls the public repository and the private clone when present, refreshes vendored skills and the private clone's externally sourced files, then reinstalls everything. Use `make pull-master` to pull without reinstalling.
 
 ## Tools
 
