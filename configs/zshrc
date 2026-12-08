@@ -10,6 +10,11 @@ ZSHRC_DIR="${${(%):-%x}:A:h}"
 export PATH=$HOME/.local/bin:$HOME/go/bin:/opt/homebrew/bin:/opt/homebrew/sbin:$PATH
 export PATH="$HOME/.bun/bin:$PATH"
 
+if [[ -x /bin/launchctl ]]; then
+    export CODEX_APP_SERVER_WS_URL="ws+unix://localhost${HOME}/.codex/app-server-control/app-server-control.sock:/rpc"
+    /bin/launchctl setenv CODEX_APP_SERVER_WS_URL "$CODEX_APP_SERVER_WS_URL"
+fi
+
 #=================================================================
 # Container detection
 detect-container.sh &>/dev/null && export RUNNING_IN_CONTAINER=true
