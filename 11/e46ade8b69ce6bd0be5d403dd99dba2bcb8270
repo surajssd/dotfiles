@@ -1,0 +1,20 @@
+## Intent & Decisions
+Let ChatGPT Desktop on macOS connect to the same local Codex app-server as the terminal. Store the socket URL in the existing symlinked zsh startup file. The request was to commit this file.
+
+## Actions & Verification
+A Desktop launch with the setting connected to the existing daemon socket and indexed the active CLI thread. Remote remained connected. The zsh syntax check, diff check and commit message validation passed. The repository post-commit hook rebased the commit onto the updated master branch and pushed it. The original commit passed GPG verification. The replacement retained the sign-off but has no GPG signature.
+
+## Errors & Mistakes
+The initial path suggested for launchctl was incorrect. The installed macOS executable is /bin/launchctl. Setting autosync.remote for the commit invocation did not prevent the post-commit hook from pushing.
+
+## Attempts & Outcomes
+The repository shell formatter stopped at pre-existing ShellCheck findings for zsh syntax. The findings matched the baseline. Native zsh validation passed.
+
+## Findings & Constraints
+The first interactive zsh shell after login publishes the setting for subsequently launched GUI processes. The observed Desktop session used the existing Unix socket despite briefly spawning a helper.
+
+## Relevant Files & Commits
+installers/install-configs.sh links the macOS zshrc. local-bin/git-autopush-post-commit controls automatic pushes and rebases on master. The hook replaced signed commit 11e46ad with 950fbc8 after fetching 8af026c.
+
+## Open Questions
+On-device thread opening and sidebar rendering were not directly observed. Replacing the published commit to restore its GPG signature requires a separate decision.
