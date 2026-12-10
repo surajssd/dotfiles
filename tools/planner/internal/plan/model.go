@@ -8,6 +8,7 @@ import (
 	"path"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 
@@ -166,33 +167,68 @@ func openSpecLocation(rel string) (inside, tracking bool) {
 	return true, tracking
 }
 
+func (p *Plan) OpenSpecValidationTarget() (store, change string) {
+	changes := filepath.Dir(p.Directory)
+	if _, tracking := openSpecLocation(p.RelPath); !tracking || filepath.Base(changes) != "changes" {
+		return "", ""
+	}
+	return filepath.Dir(filepath.Dir(changes)), filepath.Base(p.Directory)
+}
+
 // OpenSpecArtifacts returns nil for an ordinary plan and an empty list
 // for an OpenSpec change that only has tracking files.
 func (p *Plan) OpenSpecArtifacts() ([]string, error) {
 	if _, tracking := openSpecLocation(p.RelPath); !tracking {
 		return nil, nil
 	}
+	artifacts, err := listOpenSpecArtifacts(os.DirFS(p.Directory))
+	if err != nil {
+		return nil, fmt.Errorf("list OpenSpec artifacts in %s: %w", p.Directory, err)
+	}
+	return artifacts, nil
+}
+
+func listOpenSpecArtifacts(directory fs.FS) ([]string, error) {
 	artifacts := []string{}
-	err := fs.WalkDir(os.DirFS(p.Directory), ".", func(name string, entry fs.DirEntry, err error) error {
+	err := fs.WalkDir(directory, ".", func(name string, entry fs.DirEntry, err error) error {
 		if err != nil {
 			return err
 		}
 		if entry.IsDir() {
-			if name == "." || name == "specs" || path.Dir(name) == "specs" {
+			if name == "." || name == "specs" || strings.HasPrefix(name, "specs/") {
 				return nil
 			}
 			return fs.SkipDir
 		}
-		isSpec, _ := path.Match("specs/*/spec.md", name)
+		isSpec := strings.HasPrefix(name, "specs/") && path.Dir(name) != "specs" && entry.Name() == "spec.md"
 		if entry.Type().IsRegular() && (name == "proposal.md" || name == "design.md" || name == "tasks.md" || isSpec) {
 			artifacts = append(artifacts, name)
 		}
 		return nil
 	})
 	if err != nil {
-		return nil, fmt.Errorf("list OpenSpec artifacts in %s: %w", p.Directory, err)
+		return nil, err
 	}
 	return artifacts, nil
+}
+
+func (p *Plan) ReadOpenSpecArtifact(name string) (content []byte, err error) {
+	if _, tracking := openSpecLocation(p.RelPath); !tracking {
+		return nil, fmt.Errorf("%s is not an OpenSpec change", p.Identity)
+	}
+	directory, err := os.OpenRoot(p.Directory)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { err = errors.Join(err, directory.Close()) }()
+	artifacts, err := listOpenSpecArtifacts(directory.FS())
+	if err != nil {
+		return nil, err
+	}
+	if !slices.Contains(artifacts, name) {
+		return nil, fmt.Errorf("artifact %q is not listed for %s; see planner describe", name, p.Identity)
+	}
+	return directory.ReadFile(filepath.FromSlash(name))
 }
 
 func Load(root string) (*Corpus, error) {

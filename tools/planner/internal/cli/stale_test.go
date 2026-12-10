@@ -30,6 +30,9 @@ func TestStaleDocuments(t *testing.T) {
 	const reason = "The client contract changed."
 	child := directoryFixture(t, root, "openspec/changes/child", childID)
 	parent := directoryFixture(t, root, "openspec/changes/parent", parentID)
+	fakeOpenSpec(t, root)
+	store := filepath.Join(filepath.Dir(parent), "../../..")
+	writeValidationResult(t, filepath.Dir(parent), validationReport(store, "parent", true, "[]"), 0)
 	sibling := filepath.Join(root, "261201000002-sibling.md")
 	writeFile(t, sibling, generatedHead+"# Sibling\n")
 	content := strings.Replace(readFile(t, child), "Type: plan", "# comment\nType: plan\nOwner: 'team'", 1)

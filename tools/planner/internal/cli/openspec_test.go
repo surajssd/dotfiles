@@ -54,6 +54,7 @@ func TestOpenSpecDiscoveryAndArchive(t *testing.T) {
 }
 
 func TestOpenSpecMalformedTracking(t *testing.T) {
+	t.Setenv("PATH", t.TempDir())
 	for _, content := range []string{"# Missing metadata\n", generatedHead, "---\nID: [broken\n---\n", "---\nID: invalid\n---\n"} {
 		t.Run(content, func(t *testing.T) {
 			root := t.TempDir()
@@ -127,5 +128,66 @@ func TestDescribeSkipsLinkedOpenSpecArtifacts(t *testing.T) {
 	deps, output := testDependencies("", true, 0)
 	if err := run(t, deps, "describe", "--root", root, id); err != nil || !strings.Contains(output.stdout.String(), "Artifacts:      none\n") {
 		t.Fatalf("describe: %v\n%s", err, output.stdout)
+	}
+}
+
+func TestGetOpenSpecArtifact(t *testing.T) {
+	root := t.TempDir()
+	const id = "261209120000-read-artifacts"
+	dir := filepath.Dir(directoryFixture(t, root, "openspec/changes/read", id))
+	specs := map[string]string{
+		"specs/nested/spec.md":     "# First\r\n",
+		"specs/group/read/spec.md": "# Second\r\n\r\nNo final newline",
+	}
+	for name, content := range specs {
+		writeFile(t, filepath.Join(dir, name), content)
+	}
+	archive := filepath.Join(filepath.Dir(dir), "archive/2026-12-09-read")
+	for _, location := range []string{dir, archive} {
+		if location == archive {
+			if err := os.MkdirAll(filepath.Dir(archive), 0o755); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.Rename(dir, archive); err != nil {
+				t.Fatal(err)
+			}
+		}
+		deps, description := testDependencies("", true, 0)
+		if err := run(t, deps, "describe", "--root", root, id); err != nil {
+			t.Fatal(err)
+		}
+		for name, content := range specs {
+			if !strings.Contains(description.stdout.String(), "  "+name+"\n") {
+				t.Fatalf("missing %s in describe: %s", name, description.stdout)
+			}
+			deps, output := testDependencies("", true, 0)
+			if err := run(t, deps, "get", "artifact", "--root", root, id, name); err != nil || output.stdout.String() != content {
+				t.Fatalf("get %s from %s: %v, %q", name, location, err, output.stdout)
+			}
+		}
+	}
+}
+
+func TestGetArtifactRejectsUnlistedFilesAndInvalidPlans(t *testing.T) {
+	root := t.TempDir()
+	const id = "261209120000-read"
+	metadata := directoryFixture(t, root, "openspec/changes/client", id)
+	dir := filepath.Dir(metadata)
+	ordinary := directoryFixture(t, root, "read", "261209130000-read")
+	for name, target := range map[string]string{"design.md": metadata, "specs/linked": filepath.Join(dir, "specs/nested")} {
+		if err := os.Symlink(target, filepath.Join(dir, name)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	writeFile(t, filepath.Join(dir, "notes.md"), "local notes")
+	for _, args := range [][]string{
+		{id, "design.md"}, {id, "specs/linked/spec.md"}, {id, "tasks.md"}, {id, "notes.md"}, {id, "plan.md"},
+		{id, "specs/../proposal.md"}, {id, filepath.Join(dir, "proposal.md")},
+		{"absent", "proposal.md"}, {"read", "proposal.md"}, {ordinary, "proposal.md"},
+	} {
+		deps, output := testDependencies("", true, 0)
+		if err := run(t, deps, append([]string{"get", "artifact", "--root", root}, args...)...); err == nil || output.stdout.Len() != 0 {
+			t.Errorf("%v: %v, %q", args, err, output.stdout)
+		}
 	}
 }

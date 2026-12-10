@@ -96,7 +96,8 @@ absolute Markdown PATH. Use -o json or -o yaml for the same rows under items.
 --all is redundant. --repo, --status, and --pr are incompatible with --related.
 
 planner get repos prints every <org>/<repo> that has plans, one per line,
-whatever their status. planner get body <plan> prints its editable Markdown.`
+whatever their status. planner get body <plan> prints its editable Markdown.
+planner get artifact <plan> <file> prints a file listed by planner describe.`
 
 const treeHelp = `Print the plans under the root as a table with tree connectors in NAME:
 children sit under their parent plan, and one group row per external parent
@@ -110,7 +111,7 @@ only output format is -o wide. --pr is available only for planner get.`
 const describeHelp = `Print one block per named plan, kubectl describe style: the name, title,
 file (home shown as ~), repository, type, status, checked date and age, parent,
 successor, children, issues, pull requests, the full status note, and the
-planner check findings for that plan. Directory plans also show their ID
+local check findings for that plan. Directory plans also show their ID
 and managed directory. For active and archived OpenSpec changes, Artifacts
 lists the standard proposal, design, spec, and task files present in the
 change directory, or shows none. Findings include documents marked stale
@@ -151,6 +152,25 @@ When stdin is a terminal the file holds only the generated front matter. When
 stdin is piped, its content follows the generated front matter, unless it
 already starts with a --- front matter block, which is kept as is.
 
+When the repository is known, look for existing work with planner get --repo
+<org>/<repo>. For an OpenSpec plan, pipe a title, behavior summary, and scope:
+
+planner create read-frames <<'PLAN'
+# Read frames
+
+Readers can open one recorded frame by number.
+
+## Scope
+
+Support saved recordings. Live capture is separate.
+PLAN
+
+As artifacts appear in planner describe, add relative links to the body, e.g.
+[Design](design.md) and [Frame requirements](specs/frames/spec.md).
+Keep motivation in the proposal, decisions in the design, requirements and
+acceptance scenarios in the delta specs, and the checklist in tasks.md.
+Use front matter for status and planner log for dated updates.
+
 --parent accepts a dumped plan (as [[wikilink]], basename, or the short name
 shown by planner get), a file path, or a URL. A plan under the root is stored
 as the wikilink of its effective identity; a file outside the root is stored as a path;
@@ -178,10 +198,11 @@ func newCommand(deps dependencies) *cobra.Command {
   planner get <plan> --related show the plan, its parent, siblings, and children
   planner get repos            every repository that has plans
   planner get body <plan>      print the editable Markdown of one plan
+  planner get artifact <plan> <file>  print an OpenSpec artifact
   planner tree [<plan>...]     the same as an effort tree, or the named subtrees
   planner describe <plan>...   every field of a plan, its children, its findings
   planner open <plan>          open a plan file or directory in VS Code
-  planner check [<plan>...]    front matter and link findings; exit 1 on errors
+  planner check [<plan>...]    check plan metadata, links, and OpenSpec changes
   planner check --github       compare PR references in the note and body with GitHub
   planner create <name...>     create a plan for the current repository
   planner log <plan> <title>   append a dated entry to a plan's progress log
@@ -304,6 +325,26 @@ completes commands, flags, plan names, repositories, and statuses.`,
 		},
 	})
 
+	get.AddCommand(&cobra.Command{
+		Use:               "artifact <plan> <file>",
+		Short:             "Print an OpenSpec artifact listed by planner describe",
+		Long:              "Print the exact bytes of one artifact. Use its path relative to the change directory as listed by planner describe. Active and archived changes are supported.",
+		Args:              cobra.ExactArgs(2),
+		ValidArgsFunction: complete.planFirst,
+		RunE: func(cmd *cobra.Command, args []string) error {
+			p, err := resolvePlan(args[0])
+			if err != nil {
+				return err
+			}
+			content, err := p.ReadOpenSpecArtifact(args[1])
+			if err != nil {
+				return err
+			}
+			_, err = deps.stdout.Write(content)
+			return err
+		},
+	})
+
 	var treeOpts listOptions
 	tree := &cobra.Command{
 		Use:               "tree [<plan>...]",
@@ -359,7 +400,7 @@ completes commands, flags, plan names, repositories, and statuses.`,
 	var checkOpts checkOptions
 	check := &cobra.Command{
 		Use:               "check [--github] [<plan>...]",
-		Short:             "Report front matter and link problems",
+		Short:             "Check plan metadata, links, and OpenSpec changes",
 		Long:              checkHelp,
 		Args:              cobra.ArbitraryArgs,
 		ValidArgsFunction: complete.plans,
@@ -368,7 +409,7 @@ completes commands, flags, plan names, repositories, and statuses.`,
 			if err != nil {
 				return err
 			}
-			return runCheck(deps, rootDir, args, checkOpts)
+			return runCheck(cmd.Context(), deps, rootDir, args, checkOpts)
 		},
 	}
 	check.Flags().BoolVar(&checkOpts.github, "github", false, "compare PR references in the note and body with the states gh reports")

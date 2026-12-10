@@ -39,13 +39,15 @@ Directory plans accept ID, short name, wikilink, directory path, metadata path, 
 
 ### External OpenSpec stores
 
-Keep the store at `<root>/github.com/<org>/<repo>`, with OpenSpec files in its `openspec/` subtree. Planner reads only `changes/<change>/plan.md` and `changes/archive/<archived-change>/plan.md` within that subtree. Changes without `plan.md`, proposals, designs, tasks, specifications, and templates are excluded, including from `get --all` and `check`. Tracking metadata with a missing or invalid ID remains visible to `check`.
+Keep the store at `<root>/github.com/<org>/<repo>`, with OpenSpec files in its `openspec/` subtree. Planner indexes `changes/<change>/plan.md` and `changes/archive/<archived-change>/plan.md` as plans. Tracking metadata with a missing or invalid ID remains visible to `check`.
 
 OpenSpec owns its artifacts. Planner owns the tracking metadata and progress log in `plan.md`. Both active and archived changes belong to `<org>/<repo>`. Moving a change into the archive preserves ID-based references. The move does not change implementation status, and old filesystem paths do not redirect.
 
-Run `planner describe <plan>` to see which standard OpenSpec artifacts exist in an active or archived change. The `Artifacts` field lists local files named `proposal.md`, `design.md`, `tasks.md`, and `specs/<capability>/spec.md` by their paths relative to the change directory. A change containing only `plan.md` and `.openspec.yaml` shows `none`. Planner skips symbolic links. OpenSpec handles content validation.
+Run `planner describe <plan>` to see which standard OpenSpec artifacts exist in an active or archived change. The `Artifacts` field lists local files named `proposal.md`, `design.md`, `tasks.md`, and `specs/<capability>/spec.md` by their paths relative to the change directory. Capability paths can be nested. A change containing only `plan.md` and `.openspec.yaml` shows `none`. Planner skips symbolic links. Pass a listed path to `planner get artifact <plan> <file>` to read its exact contents. For example, `planner get artifact read-frames specs/frames/spec.md` prints the frame requirements.
 
 ## Browse plans
+
+When the repository is known, start with `planner get --repo <org>/<repo>`.
 
 | Command | Result |
 | --- | --- |
@@ -55,6 +57,7 @@ Run `planner describe <plan>` to see which standard OpenSpec artifacts exist in 
 | `planner describe [--github] <plan>...` | Shows fields, children, notes, and findings. `--github` adds pull request states from `gh`. |
 | `planner get repos` | Lists every repository with plans. |
 | `planner get body <plan>` | Prints the exact editable Markdown, including its original line endings and any final newline. |
+| `planner get artifact <plan> <file>` | Prints one listed OpenSpec artifact with its original line endings and final newline, if present. |
 
 A plan reference can be a path, wikilink, basename, short name from the table, or listed URL. URLs select every matching plan. Unmatched references exit 1 after found results.
 
@@ -119,7 +122,7 @@ The body starts after the YAML front matter and ends at the first `## Progress l
 
 An identical body leaves the file untouched. An empty input can only replace an empty body. Planner rejects a real progress-log heading in the input or a fence that would hide the existing log. If the replacement needs a final newline before the preserved heading, Planner inserts the plan's line ending.
 
-For a plan named `body`, use `planner get body body` to read its text. Use its full ID or file path with `planner get` to read its metadata.
+For a plan named `body`, use `planner get body body` to read its text. For a plan named `body` or `artifact`, use its full ID or file path with `planner get` to read its metadata.
 
 ### Track documents that need revision
 
@@ -147,17 +150,29 @@ Names use lowercase letters, numbers, and single hyphens. Multiple name argument
 
 When OpenSpec fails or returns an unreadable result, Planner reports that the change may exist and does not retry or delete OpenSpec files. Inspect the reported directory before retrying. Existing change directories are refused. Use `--no-openspec` to create a standalone timestamped Markdown file, including when OpenSpec is unavailable.
 
-Run the default workflow from the code repository:
+From the code worktree, pipe a short tracking body into `planner create`.
 
 ```sh
-planner create add-frame-tests
-planner get add-frame-tests
-planner set status add-frame-tests InProgress --note "Implementation has started."
+planner create read-frames <<'PLAN'
+# Read frames
+
+Readers can open one recorded frame by number.
+
+## Scope
+
+Support saved recordings. Live capture is separate.
+PLAN
 ```
+
+As files appear in `planner describe read-frames`, add relative Markdown links such as `[Design](design.md)` and `[Frame requirements](specs/frames/spec.md)` to the body. Keep motivation in the proposal, implementation decisions in the design, requirements and acceptance scenarios in the delta specs, and the implementation checklist in `tasks.md`. Record status in front matter and dated updates with `planner log`.
 
 ## Validate plans
 
-Run `planner check [<plan>...]` to find metadata and link problems. Add `--github` to compare the status note and the editable body with GitHub. A stale reference or failed lookup produces an advisory. Advisories alone exit 0. Error findings exit 1.
+Run `planner check [<plan>...]` from the code worktree. It checks plan metadata and links, and runs `openspec validate` in the external store for each selected, unarchived OpenSpec change with artifacts. The default external scope is active plans. Naming a plan includes it regardless of status. Archived changes, tracking-only changes, and ordinary plans receive local checks.
+
+The `openspec-validation` findings show the issue path and message. Warnings are advisories. Validation errors, a missing executable, a 30-second timeout, or an unusable report produce an error. Planner prints findings for the other selected plans too. Advisories alone exit 0. Any error exits 1.
+
+Before writing a PR state, verify it with `planner describe --github <plan>`. After editing the artifacts and recording progress with `planner log`, run `planner check --github <plan>` once to check metadata, OpenSpec validation, and PR references together. For edits without PR states, use `planner check <plan>`.
 
 For example, if the body says “rebase onto the current PR 390 client” and links PR 390 elsewhere, a merge produces a `stale-pr-body` advisory with the URL, GitHub state, and first matching line. The check recognizes wording such as `open PR #390`, `#390 is still open`, and `[the client change](https://github.com/acme/widgets/pull/390) remains open`. A shorthand reference must match exactly one GitHub PR linked in the same plan's body or `PullRequests`. Historical citations can link a finished PR without producing an advisory.
 
@@ -178,7 +193,7 @@ Use `--help` on any command for all flags and output fields. The shell configs l
 | `internal/cli` | Cobra commands, configuration, completion, output, and coordination of plan and external operations. |
 | `internal/plan` | Plan discovery, identity, references, local validation, content rendering, and file editing. |
 | `internal/github` | GitHub repository resolution and pull request state queries through Git and `gh`. |
-| `internal/openspec` | OpenSpec initialization, root verification, and change creation. |
+| `internal/openspec` | OpenSpec initialization, root verification, change creation, and validation. |
 
 The plan, GitHub, and OpenSpec packages do not import the CLI or each other. Command integration tests and their fixtures are in `internal/cli`; parsing and editing tests are beside the plan implementation.
 

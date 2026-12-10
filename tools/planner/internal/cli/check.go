@@ -1,10 +1,13 @@
 package cli
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"path/filepath"
+	"strings"
 
+	"github.com/surajssd/dotfiles/tools/planner/internal/openspec"
 	"github.com/surajssd/dotfiles/tools/planner/internal/plan"
 )
 
@@ -17,6 +20,11 @@ With plan names (a path, a [[wikilink]], a basename, the short NAME shown by
 planner get, or a URL the plan lists) only the findings of those plans are
 shown. A name that matches no plan is reported after the table and the exit
 status is 1.
+
+For active plans, or all named plans, check runs openspec validate in each
+unarchived change's own store when the change has listed artifacts. Each
+call times out after 30 seconds. Archived changes, tracking-only changes,
+and ordinary plans still receive local checks.
 
 --github checks the active plans, or the named plans when given. It asks
 gh pr view once per pull request listed in PullRequests or linked by a
@@ -42,6 +50,11 @@ Recognised ImplementationStatus values:
   Implemented, Superseded, Abandoned
 
 Rules:
+
+  openspec-validation   advisory or error  the issue path and message reported
+                                  by OpenSpec (warnings are advisories)
+  openspec-check-failed error     artifact discovery or validation could not
+                                  produce a usable report for this change
 
   invalid-id            error     a directory plan has a missing or invalid ID
   duplicate-id          error     an effective identity identifies several plans
@@ -86,7 +99,7 @@ type checkOptions struct {
 	github bool
 }
 
-func runCheck(deps dependencies, root string, names []string, opts checkOptions) error {
+func runCheck(ctx context.Context, deps dependencies, root string, names []string, opts checkOptions) error {
 	c, err := plan.Load(root)
 	if err != nil {
 		return err
@@ -107,10 +120,18 @@ func runCheck(deps dependencies, root string, names []string, opts checkOptions)
 			}
 		}
 	}
+	seen := make(map[*plan.Plan]bool)
+	for _, p := range scope {
+		if !seen[p] {
+			findings = append(findings, openSpecFindings(ctx, p)...)
+			seen[p] = true
+		}
+	}
 	if opts.github {
 		review := reviewPullRequests(scope)
-		findings = plan.SortFindings(append(findings, review.findings(scope)...))
+		findings = append(findings, review.findings(scope)...)
 	}
+	plan.SortFindings(findings)
 	if len(findings) == 0 {
 		if err := writeOutput(deps.stderr, "No findings.\n"); err != nil {
 			return err
@@ -146,4 +167,33 @@ func runCheck(deps dependencies, root string, names []string, opts checkOptions)
 		return summary
 	}
 	return missing
+}
+
+func openSpecFindings(ctx context.Context, p *plan.Plan) []plan.Finding {
+	store, change := p.OpenSpecValidationTarget()
+	if change == "" {
+		return nil
+	}
+	artifacts, err := p.OpenSpecArtifacts()
+	var findings []plan.Finding
+	if err == nil && len(artifacts) > 0 {
+		var issues []openspec.ValidationIssue
+		issues, err = openspec.Validate(ctx, store, change)
+		for _, issue := range issues {
+			if issue.Level == "INFO" {
+				continue
+			}
+			severity := plan.Advisory
+			if issue.Level == "ERROR" {
+				severity = plan.Failure
+			}
+			detail := strings.Join(strings.Fields(issue.Path+": "+issue.Message), " ")
+			findings = append(findings, plan.Finding{Plan: p, Rule: "openspec-validation", Severity: severity, Detail: detail})
+		}
+	}
+	if err != nil {
+		detail := strings.Join(strings.Fields(err.Error()), " ")
+		findings = append(findings, plan.Finding{Plan: p, Rule: "openspec-check-failed", Severity: plan.Failure, Detail: detail})
+	}
+	return findings
 }

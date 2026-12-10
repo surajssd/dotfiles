@@ -1,6 +1,13 @@
 #!/usr/bin/env bash
 set -euo pipefail
 printf '%s\0' "$@" >>"$OPENSPEC_CALLS"
+if [[ "$1" == "validate" ]]; then
+    if [[ "${OPENSPEC_TEST_MODE:-}" == "wait" ]]; then
+        exec sleep 10
+    fi
+    cat "openspec/changes/$2/test-report.json"
+    exit "$(cat "openspec/changes/$2/test-exit-code")"
+fi
 if [[ "$1" == "init" ]]; then
     mkdir -p openspec
     if [[ ! -e openspec/config.yaml ]]; then

@@ -137,7 +137,7 @@ func invoke(ctx context.Context, binary, dir string, args ...string) ([]byte, er
 	cmd.Stderr = &stderr
 	output, err := cmd.Output()
 	if err != nil {
-		return nil, fmt.Errorf("openspec %s: %w: %s", strings.Join(args, " "), errors.Join(err, ctx.Err()), strings.TrimSpace(stderr.String()+string(output)))
+		return output, fmt.Errorf("openspec %s: %w: %s", strings.Join(args, " "), errors.Join(err, ctx.Err()), strings.TrimSpace(stderr.String()+string(output)))
 	}
 	return output, nil
 }

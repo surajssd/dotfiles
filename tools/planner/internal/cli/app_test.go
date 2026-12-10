@@ -776,6 +776,7 @@ func TestCompletion(t *testing.T) {
 		{[]string{"get", "--root", root, "--repo", "!=acme/g"}, []string{"!=acme/gadgets", "!=acme/gizmos"}, []string{"acme/widgets"}},
 		{[]string{"get", "--root", root, "rep"}, []string{"repos\tList every repository that has plans"}, []string{"widgets-"}},
 		{[]string{"get", "body", "--root", root, "widgets-um"}, []string{"widgets-umbrella\tWidgets umbrella"}, nil},
+		{[]string{"get", "artifact", "--root", root, "widgets-um"}, []string{"widgets-umbrella\tWidgets umbrella"}, nil},
 		{[]string{"set", "body", "--root", root, "widgets-um"}, []string{"widgets-umbrella\tWidgets umbrella"}, nil},
 		{[]string{"tree", "--root", root, "--status", "Sup"}, []string{"Superseded"}, []string{"InProgress"}},
 		{[]string{"get", "--root", root, "-o", ""}, []string{"wide", "json", "yaml", "name"}, nil},
@@ -814,7 +815,7 @@ func TestCompletion(t *testing.T) {
 		t.Fatal(err)
 	}
 	got := io.stdout.String()
-	wantCommands := "body\tPrint the editable Markdown of one plan\nrepos\tList every repository that has plans\n"
+	wantCommands := "artifact\tPrint an OpenSpec artifact listed by planner describe\nbody\tPrint the editable Markdown of one plan\nrepos\tList every repository that has plans\n"
 	if rest, ok := strings.CutPrefix(got, wantCommands); !ok || !strings.HasPrefix(rest, ":") {
 		t.Errorf("completion without a root printed %q", got)
 	}
@@ -831,7 +832,7 @@ func TestPlanCompletionsResolve(t *testing.T) {
 	if err := run(t, deps, "__complete", "get", "--root", root, ""); err != nil {
 		t.Fatal(err)
 	}
-	getSubcommands := map[string]bool{"repos": true, "body": true}
+	getSubcommands := map[string]bool{"artifact": true, "body": true, "repos": true}
 	for _, line := range strings.Split(strings.TrimSpace(io.stdout.String()), "\n") {
 		if strings.HasPrefix(line, ":") {
 			continue
