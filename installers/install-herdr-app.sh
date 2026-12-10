@@ -93,11 +93,15 @@ if command -v herdr-app >/dev/null 2>&1 && herdr-app status >/dev/null 2>&1; the
     fi
 
     jq --arg toast "${toast_mod}" '
-    def spaces_list: objects | select((.mod? == "sheet-side" or .mod? == "dotfiles-sheet-side") and .props?.part? == "spaces");
+    def spaces_list:
+        objects | select(
+            .mod == "spaces" or .mod == "dotfiles-spaces" or
+            ((.mod == "sheet-side" or .mod == "dotfiles-sheet-side") and .props?.part? == "spaces")
+        );
     if ([.. | spaces_list] | length) != 1 then
         error("expected one Spaces list in dotfiles-main")
     else
-        (.. | spaces_list | .mod) = "dotfiles-sheet-side"
+        (.. | spaces_list) |= (.mod = "dotfiles-sheet-side" | .props.part = "spaces")
     end | if $toast != "" then .toast = $toast
           elif .toast == "dotfiles-macos-toast" then del(.toast)
           else . end
