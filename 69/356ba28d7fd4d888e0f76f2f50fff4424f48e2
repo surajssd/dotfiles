@@ -1,0 +1,20 @@
+## Intent & Decisions
+Run the existing tests on all pull requests so that Renovate updates get checks, including updates outside the Go directories. Report each Go module and the shell suite separately.
+
+## Actions & Verification
+Ran actionlint on the workflow and checked the matrix against every tracked tools/*/go.mod. Ran all four Go suites in a clean Linux container using Go 1.25.13 or 1.26.0. The review context shell suite also passed on Linux. Verified the commit signature, sign-off, and one-file diff. The hosted workflow requires a pull request event.
+
+## Errors & Mistakes
+None.
+
+## Attempts & Outcomes
+None.
+
+## Findings & Constraints
+The modules have separate go.mod files and Go versions, so each job gets its own working directory and toolchain. The shell test uses a temporary Git repository, a stub gh, jq, and ripgrep. Install ripgrep explicitly on the runner.
+
+## Relevant Files & Commits
+The four tools/*/go.mod files declare the module toolchains. skills/pr-multi-agent-review/scripts/test_context.sh is the shell test entry point. Renovate PR #104 updated the Planner dependencies and merged without checks.
+
+## Open Questions
+None.
