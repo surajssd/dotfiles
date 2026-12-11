@@ -1,7 +1,7 @@
 .DEFAULT_GOAL := help
 
 # Symlink installers (delegate to scripts)
-.PHONY: install-configs install-local-bin install-skills install-planner install-asana install-yt-playlist-creator install-diceware install-private fetch-external-skills fetch-private
+.PHONY: install-configs install-local-bin install-skills install-planner install-asana install-yt-playlist-creator install-diceware install-herdr-restore install-private fetch-external-skills fetch-private
 # Orchestration / maintenance
 .PHONY: install install-all update pull-master clone-private help
 
@@ -30,6 +30,9 @@ install-yt-playlist-creator: ## Build and install the playlist Go command (skipp
 install-diceware: ## Build and install the diceware Go command (skipped when go is absent)
 	./installers/install-diceware.sh
 
+install-herdr-restore: ## Build and install the Herdr workspace command (skipped when go is absent)
+	./installers/install-herdr-restore.sh
+
 install-private: ## Install the optional private dotfiles
 	@if [ -x dotfilesprivate/install.sh ]; then ./dotfilesprivate/install.sh; fi
 
@@ -41,7 +44,7 @@ fetch-private: ## Refresh externally sourced files in the optional private dotfi
 
 install: install-all ## Alias for install-all
 
-install-all: install-configs install-local-bin install-skills install-planner install-asana install-yt-playlist-creator install-diceware ## Install everything
+install-all: install-configs install-local-bin install-skills install-planner install-asana install-yt-playlist-creator install-diceware install-herdr-restore ## Install everything
 	$(MAKE) install-private
 
 update: pull-master fetch-external-skills fetch-private install-all ## Pull latest, refresh external skills and private files, then reinstall

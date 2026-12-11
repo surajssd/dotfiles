@@ -12,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        module: [asana, diceware, planner, yt-playlist-creator]
+        module: [asana, diceware, herdr-restore, planner, yt-playlist-creator]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-go@v7

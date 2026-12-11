@@ -35,7 +35,7 @@ Personal shell configurations, utility scripts, and installation automation for 
    make clone-private
    ```
 
-5. Install the dotfiles. When Go is available, this step also builds `planner`, `asana`, `yt-playlist-creator`, and `diceware`.
+5. Install the dotfiles. When Go is available, this step also builds `planner`, `asana`, `yt-playlist-creator`, `diceware`, and `herdr-restore`.
 
    ```bash
    make install-all
@@ -53,11 +53,12 @@ Use individual targets to install only what you need. Run `make help` for all ta
 | `make install-planner` | The [Planner command](tools/planner/) into `$(go env GOPATH)/bin`. |
 | `make install-asana` | The [Asana command](tools/asana/) into `$(go env GOPATH)/bin`. |
 | `make install-yt-playlist-creator` | The [playlist command](tools/yt-playlist-creator/) into `$(go env GOPATH)/bin`. |
+| `make install-herdr-restore` | The [Herdr workspace command](configs/herdr/README.md#save-and-restore-a-herdr-window) into the Go binary directory. |
 | `make install-diceware` | The [Diceware command](tools/diceware/) into `$(go env GOPATH)/bin`. |
 
 Skills come from `skills/`, `tools/yt-playlist-creator/skill/`, and, when present, `dotfilesprivate/skills/`. Private skills take precedence when names match. The `~/.agents/skills/` path is shared by Codex, Gemini, opencode, and Copilot CLI.
 
-Planner, Asana, yt-playlist-creator, and Diceware are compiled Go commands. Their installers skip the build when Go is absent. Builds may download Go modules or a toolchain; a build failure stops `make install-all`. Rebuild them with their install targets after changing Go code.
+Planner, Asana, yt-playlist-creator, Diceware, and herdr-restore are compiled Go commands. Their installers skip the build when Go is absent. Builds may download Go modules or a toolchain; a build failure stops `make install-all`. Rebuild them with their install targets after changing Go code.
 
 Installation scripts live in [installers/](installers/).
 
