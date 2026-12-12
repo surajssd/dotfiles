@@ -1,0 +1,20 @@
+## Intent & Decisions
+Save a live Herdr desktop workspace in YAML and reopen its local Git checkouts, tabs, and agent sessions after a restart. Use a standalone Go CLI. Capture terminal titles per pane as optional snapshot metadata so earlier snapshots remain readable.
+
+## Actions & Verification
+Installed the Go command and captured a live 21-tab window. Verified 11 Codex and five Claude session IDs against their live panes before adding titles. A subsequent capture contained all 21 terminal titles. The earlier snapshot and the one containing titles passed restore --dry-run. Exercised restore and repeat restore against a simulated window. The commit-time checks passed Go tests, race tests, vet, lint, gofmt, ShellCheck, shfmt, and commitlint. The repository's post-commit hook published the commit to origin/master.
+
+## Errors & Mistakes
+The initial session lookup attributed multiple threads on a shared Codex server to one terminal. The initial Claude Code lookup also rejected Herdr's claude-code label. Both failures have regression coverage. A per-invocation autosync.remote override failed to suppress the trunk push because the hook clears Git's local environment before selecting its remote.
+
+## Attempts & Outcomes
+A foreground process ID alone could not identify a Codex thread with a shared server. Writable session files, working directories, pane titles, and explicit resume IDs supplied the information needed for the live capture.
+
+## Findings & Constraints
+Herdr's numbered tab names and the foreground programs' terminal titles are distinct. Titles are stored for reference, in pane order, including shells. Running programs control the titles after restore. Restore validates existing local Git paths and branches. An unresolved active agent stops capture before YAML is written.
+
+## Relevant Files & Commits
+installers/lib.sh provides shared installer error handling. local-bin/git-autopush-post-commit controls trunk autosync. 69356ba introduced the Go workflow matrix that now includes herdr-restore.
+
+## Open Questions
+None.
