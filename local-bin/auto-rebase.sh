@@ -60,7 +60,6 @@ for command in gpo.sh gh jq; do
 done
 export GH_PROMPT_DISABLED=1 GH_PAGER=cat
 
-# Prefer upstream over origin.
 if git remote get-url upstream &>/dev/null; then
     remote=upstream
 else
@@ -70,7 +69,6 @@ default=$(git ls-remote --symref "$remote" HEAD | awk '/^ref:/ {sub("refs/heads/
 [[ -n $default ]] || die "Could not determine the default branch of ${remote}"
 [[ $branch != "$default" ]] || die 'Run from a PR branch, not the default branch'
 
-# Root of the main checkout, even when running from a worktree.
 main_repo=$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")
 if [[ -x /opt/homebrew/opt/coreutils/libexec/gnubin/mktemp ]]; then
     scratch=$(/opt/homebrew/opt/coreutils/libexec/gnubin/mktemp -d --suffix=.auto-rebase)
@@ -143,7 +141,6 @@ rebase_once() {
     git merge --ff-only --quiet "$expected"
     [[ $(git rev-parse HEAD) == "$expected" ]] || die 'The local branch changed during fast-forward; stopping'
 
-    # Keep the local default branch in the main checkout up to date.
     if [[ $(git -C "$main_repo" branch --show-current) == "$default" ]]; then
         git -C "$main_repo" merge --ff-only --quiet "$target" ||
             echo "ℹ️ Could not fast-forward ${default} in ${main_repo}"
