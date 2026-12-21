@@ -15,6 +15,8 @@ Fetch the current PR branch, rebase onto the remote default branch, and
 push through gpo.sh with an explicit lease. Run from a clean worktree of
 an open PR targeting the default branch, with all commits pushed to the
 same branch on origin. GitHub CLI authentication is required.
+Only notes on PR commits are copied for publication. Conflicting notes
+on the same PR commit stop the rebase before the push.
 The complete PR diff must stay identical. Existing GitHub approvals are
 checked after pushing, but GitHub can still dismiss them.
 
@@ -75,25 +77,36 @@ if [[ -x /opt/homebrew/opt/coreutils/libexec/gnubin/mktemp ]]; then
 else
     scratch=$(mktemp -d)
 fi
-trap 'rm -rf "$scratch"' EXIT
+publish_notes="refs/notes/auto-rebase-${scratch##*/}"
+trap 'git update-ref -d "$publish_notes"; rm -rf "$scratch"' EXIT
 
 echo "ℹ️ Remote: ${remote}"
 echo "ℹ️ Default branch: ${default}"
 echo "ℹ️ Main repo: ${main_repo}"
 
-sync_notes() {
+copy_pr_notes() {
+    local source=$1 destination=$2 commit note existing
+    git rev-list "$target..HEAD" >"$scratch/commits"
+    git notes --ref="$source" list >"$scratch/source-notes"
+    git notes --ref="$destination" list >"$scratch/destination-notes"
+    while read -r commit; do
+        note=$(awk -v commit="$commit" '$2 == commit {print $1}' "$scratch/source-notes")
+        [[ -n $note ]] || continue
+        existing=$(awk -v commit="$commit" '$2 == commit {print $1}' "$scratch/destination-notes")
+        [[ $note != "$existing" ]] || continue
+        [[ -z $existing ]] || die "Local and remote commit notes diverge for $commit"
+        git notes --ref="$destination" add -C "$note" "$commit"
+    done <"$scratch/commits"
+}
+
+prepare_notes() {
+    git update-ref -d "$publish_notes"
     notes_expected=$(git ls-remote origin refs/notes/commits | awk '{print $1}')
     if [[ -n $notes_expected ]]; then
-        git fetch --quiet origin refs/notes/commits
-        notes_expected=$(git rev-parse FETCH_HEAD)
-        local local_notes
-        local_notes=$(git rev-parse --verify refs/notes/commits 2>/dev/null || true)
-        if [[ -z $local_notes ]] || git merge-base --is-ancestor "$local_notes" "$notes_expected"; then
-            git update-ref refs/notes/commits "$notes_expected" "$local_notes"
-        elif ! git merge-base --is-ancestor "$notes_expected" "$local_notes"; then
-            die 'Local and remote commit notes diverge; merge them before retrying'
-        fi
+        git fetch --quiet origin "refs/notes/commits:$publish_notes"
+        notes_expected=$(git rev-parse "$publish_notes")
     fi
+    copy_pr_notes refs/notes/commits "$publish_notes"
 }
 
 pr_diff() {
@@ -159,10 +172,10 @@ rebase_once() {
     jq -e --arg head "$expected" --arg base "$default" \
         '.state == "OPEN" and .headRefOid == $head and .baseRefName == $base' "$scratch/before.json" >/dev/null ||
         die 'GitHub did not report an open PR matching the fetched head and default base; retry after checking the PR'
-    sync_notes
+    prepare_notes
     pr_diff >"$scratch/before.patch"
     echo "ℹ️ $(date) branch is ${behind} commits behind ${remote}/${default}, rebasing"
-    if ! GIT_SEQUENCE_EDITOR=true GIT_NOTES_REWRITE_REF=refs/notes/commits GIT_NOTES_REWRITE_MODE=concatenate \
+    if ! GIT_SEQUENCE_EDITOR=true GIT_NOTES_REWRITE_REF="$publish_notes" GIT_NOTES_REWRITE_MODE=concatenate \
         git -c notes.rewrite.rebase=true rebase -S -i --no-autosquash --no-update-refs --no-autostash "$target"; then
         git rebase --abort || true
         if command -v osascript >/dev/null; then
@@ -170,14 +183,22 @@ rebase_once() {
         fi
         die 'Rebase failed; nothing was pushed. Check the worktree before retrying'
     fi
+    local push_args=(--atomic "--force-with-lease=refs/heads/$branch:$expected")
+    if git show-ref --verify --quiet "$publish_notes"; then
+        local local_notes
+        local_notes=$(git rev-parse --verify --quiet refs/notes/commits || true)
+        if [[ -z $local_notes ]] || git merge-base --is-ancestor "$local_notes" "$publish_notes"; then
+            git update-ref refs/notes/commits "$(git rev-parse "$publish_notes")" "$local_notes"
+        else
+            copy_pr_notes "$publish_notes" refs/notes/commits
+        fi
+        push_args+=("--force-with-lease=refs/notes/commits:$notes_expected" "$publish_notes:refs/notes/commits")
+    fi
+
     pr_diff >"$scratch/after.patch"
     cmp -s "$scratch/before.patch" "$scratch/after.patch" ||
         die 'PR diff changed; the local rebase is retained, but nothing was pushed. Inspect it before retrying'
 
-    local push_args=(--atomic "--force-with-lease=refs/heads/$branch:$expected")
-    if git show-ref --verify --quiet refs/notes/commits; then
-        push_args+=("--force-with-lease=refs/notes/commits:$notes_expected" refs/notes/commits)
-    fi
     gpo.sh "${push_args[@]}" || die 'Push failed; fetch and inspect the remote before retrying'
     verify_approvals
 }
