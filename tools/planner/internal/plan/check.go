@@ -4,8 +4,10 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"net/url"
 	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"sort"
 	"strings"
@@ -96,6 +98,21 @@ func Check(c *Corpus) []Finding {
 	}
 	checkDuplicateTitles(c, add)
 	return SortFindings(findings)
+}
+
+func CheckArtifacts(plans []*Plan) []Finding {
+	var findings []Finding
+	add := func(p *Plan, rule string, sev Severity, detail string) {
+		findings = append(findings, Finding{Plan: p, Rule: rule, Detail: detail, Severity: sev})
+	}
+	checked := map[*Plan]bool{}
+	for _, p := range plans {
+		if !checked[p] {
+			checked[p] = true
+			checkArtifacts(p, add)
+		}
+	}
+	return findings
 }
 
 // SortFindings orders findings by file, then rule, then detail.
@@ -205,6 +222,7 @@ func checkReference(c *Corpus, p *Plan, key, value, rule string, add addFunc) {
 // checkLinks applies the link rules to the body and to StatusNote. A note
 // finding names its source, because the note is not visible in the body.
 func checkLinks(c *Corpus, p *Plan, add addFunc) {
+	directory := filepath.Dir(p.Path)
 	seen := map[string]bool{}
 	check := func(link, source string) {
 		if seen[link] {
@@ -214,8 +232,13 @@ func checkLinks(c *Corpus, p *Plan, add addFunc) {
 		if isUndumpedReference(link) {
 			add(p, "undumped-reference", Advisory, source+link)
 		}
-		basename := ReduceLinkTarget(link)
-		if isPlanStyle(basename) && len(c.Lookup(basename)) == 0 {
+		var dead bool
+		if basename := ReduceLinkTarget(link); isPlanStyle(basename) {
+			dead = len(c.Lookup(basename)) == 0
+		} else {
+			dead = missingRelativeTarget(directory, link)
+		}
+		if dead {
 			add(p, "dead-link", Failure, source+link)
 		}
 	}
@@ -224,6 +247,58 @@ func checkLinks(c *Corpus, p *Plan, add addFunc) {
 	}
 	for _, link := range p.noteLinks {
 		check(link, "StatusNote: ")
+	}
+}
+
+var linkSchemeRE = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9+.-]*:`)
+
+func missingRelativeTarget(directory, link string) bool {
+	target := link
+	if strings.HasPrefix(target, "<") {
+		if !strings.HasSuffix(target, ">") {
+			return false
+		}
+		target = target[1 : len(target)-1]
+	}
+	if i := strings.IndexAny(target, "?#"); i >= 0 {
+		target = target[:i]
+	}
+	notRelativePath := target == "" || strings.HasPrefix(target, "[[") || strings.HasPrefix(target, "/") || strings.HasPrefix(target, "~") || linkSchemeRE.MatchString(target)
+	if notRelativePath {
+		return false
+	}
+	if decoded, err := url.PathUnescape(target); err == nil {
+		target = decoded
+	}
+	_, err := os.Stat(filepath.Join(directory, filepath.FromSlash(target)))
+	return err != nil
+}
+
+func checkArtifacts(p *Plan, add addFunc) {
+	artifacts, err := p.OpenSpecArtifacts()
+	if err != nil {
+		add(p, "openspec-check-failed", Failure, strings.Join(strings.Fields(err.Error()), " "))
+		return
+	}
+	for _, name := range artifacts {
+		artifactPath := filepath.Join(p.Directory, filepath.FromSlash(name))
+		content, err := os.ReadFile(artifactPath)
+		if err != nil {
+			add(p, "openspec-check-failed", Failure, strings.Join(strings.Fields(err.Error()), " "))
+			continue
+		}
+		directory := filepath.Dir(artifactPath)
+		_, _, links := scanBody(string(content))
+		seen := map[string]bool{}
+		for _, link := range links {
+			if seen[link] || isPlanStyle(ReduceLinkTarget(link)) {
+				continue
+			}
+			seen[link] = true
+			if missingRelativeTarget(directory, link) {
+				add(p, "dead-link", Failure, name+": "+link)
+			}
+		}
 	}
 }
 

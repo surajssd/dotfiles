@@ -53,8 +53,9 @@ Rules:
 
   openspec-validation   advisory or error  the issue path and message reported
                                   by OpenSpec (warnings are advisories)
-  openspec-check-failed error     artifact discovery or validation could not
-                                  produce a usable report for this change
+  openspec-check-failed error     an artifact could not be listed or read, or
+                                  validation produced no usable report for
+                                  this change
 
   invalid-id            error     a directory plan has a missing or invalid ID
   duplicate-id          error     an effective identity identifies several plans
@@ -81,7 +82,9 @@ Rules:
                                   or ambiguous target, reason, or document list
   dead-link             error     a link in the body or in StatusNote names a
                                   plan-style file (twelve digits, a hyphen, a
-                                  name) that is not under the root
+                                  name) that is not under the root, or a link
+                                  there or in a listed OpenSpec artifact is a
+                                  relative path to a file that does not exist
   undumped-reference    advisory  Parent, SupersededBy, or a link in the body
                                   or in StatusNote points into .claude/plans/
   duplicate-title       advisory  two or more plans in one repository folder
@@ -105,6 +108,7 @@ func runCheck(ctx context.Context, deps dependencies, root string, names []strin
 		return err
 	}
 	findings := plan.Check(c)
+	withArtifacts := c.Plans
 	var scope []*plan.Plan
 	var missing error
 	if len(names) > 0 {
@@ -113,6 +117,7 @@ func runCheck(ctx context.Context, deps dependencies, root string, names []strin
 			return missing
 		}
 		findings = plan.FindingsFor(findings, scope)
+		withArtifacts = scope
 	} else {
 		for _, p := range c.Plans {
 			if p.Valid() && p.Active() {
@@ -120,6 +125,7 @@ func runCheck(ctx context.Context, deps dependencies, root string, names []strin
 			}
 		}
 	}
+	findings = append(findings, plan.CheckArtifacts(withArtifacts)...)
 	seen := make(map[*plan.Plan]bool)
 	for _, p := range scope {
 		if !seen[p] {
@@ -174,22 +180,23 @@ func openSpecFindings(ctx context.Context, p *plan.Plan) []plan.Finding {
 	if change == "" {
 		return nil
 	}
-	artifacts, err := p.OpenSpecArtifacts()
+	artifacts, listErr := p.OpenSpecArtifacts()
+	reportedByPlanCheck := listErr != nil
+	if reportedByPlanCheck || len(artifacts) == 0 {
+		return nil
+	}
 	var findings []plan.Finding
-	if err == nil && len(artifacts) > 0 {
-		var issues []openspec.ValidationIssue
-		issues, err = openspec.Validate(ctx, store, change)
-		for _, issue := range issues {
-			if issue.Level == "INFO" {
-				continue
-			}
-			severity := plan.Advisory
-			if issue.Level == "ERROR" {
-				severity = plan.Failure
-			}
-			detail := strings.Join(strings.Fields(issue.Path+": "+issue.Message), " ")
-			findings = append(findings, plan.Finding{Plan: p, Rule: "openspec-validation", Severity: severity, Detail: detail})
+	issues, err := openspec.Validate(ctx, store, change)
+	for _, issue := range issues {
+		if issue.Level == "INFO" {
+			continue
 		}
+		severity := plan.Advisory
+		if issue.Level == "ERROR" {
+			severity = plan.Failure
+		}
+		detail := strings.Join(strings.Fields(issue.Path+": "+issue.Message), " ")
+		findings = append(findings, plan.Finding{Plan: p, Rule: "openspec-validation", Severity: severity, Detail: detail})
 	}
 	if err != nil {
 		detail := strings.Join(strings.Fields(err.Error()), " ")

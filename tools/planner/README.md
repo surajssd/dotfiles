@@ -41,7 +41,7 @@ Directory plans accept ID, short name, wikilink, directory path, metadata path, 
 
 Keep the store at `<root>/github.com/<org>/<repo>`, with OpenSpec files in its `openspec/` subtree. Planner indexes `changes/<change>/plan.md` and `changes/archive/<archived-change>/plan.md` as plans. Tracking metadata with a missing or invalid ID remains visible to `check`.
 
-OpenSpec owns its artifacts. Planner owns the tracking metadata and progress log in `plan.md`. Both active and archived changes belong to `<org>/<repo>`. Moving a change into the archive preserves ID-based references. The move does not change implementation status, and old filesystem paths do not redirect.
+OpenSpec owns its artifacts. Planner owns the tracking metadata and progress log in `plan.md`. Both active and archived changes belong to `<org>/<repo>`. Moving a change into the archive preserves ID-based references. The move does not change implementation status, and old filesystem paths do not redirect. The archive directory is one level deeper, so a relative link in a moved artifact, such as `../../specs/frames/spec.md`, stops resolving. Run `planner check <plan>` after the move to list each such link as a `dead-link` error.
 
 Run `planner describe <plan>` to see which standard OpenSpec artifacts exist in an active or archived change. The `Artifacts` field lists local files named `proposal.md`, `design.md`, `tasks.md`, and `specs/<capability>/spec.md` by their paths relative to the change directory. Capability paths can be nested. A change containing only `plan.md` and `.openspec.yaml` shows `none`. Planner skips symbolic links. Pass a listed path to `planner get artifact <plan> <file>` to read its exact contents. For example, `planner get artifact read-frames specs/frames/spec.md` prints the frame requirements.
 
@@ -169,6 +169,8 @@ As files appear in `planner describe read-frames`, add relative Markdown links s
 ## Validate plans
 
 Run `planner check [<plan>...]` from the code worktree. It checks plan metadata and links, and runs `openspec validate` in the external store for each selected, unarchived OpenSpec change with artifacts. The default external scope is active plans. Naming a plan includes it regardless of status. Archived changes, tracking-only changes, and ordinary plans receive local checks.
+
+A `dead-link` error names a link that points at nothing. In the plan body and `StatusNote`, a link to a plan-style file must match a plan under the root, and a relative path must name an existing file or directory. In each listed OpenSpec artifact, Planner checks relative paths only, and the finding starts with the artifact, for example `design.md: ../../specs/frames/spec.md`. Planner resolves a relative path from the directory of the file that holds the link. It does not check URLs, `#heading` links, absolute paths, paths that start with `~`, or links inside code.
 
 The `openspec-validation` findings show the issue path and message. Warnings are advisories. Validation errors, a missing executable, a 30-second timeout, or an unusable report produce an error. Planner prints findings for the other selected plans too. Advisories alone exit 0. Any error exits 1.
 

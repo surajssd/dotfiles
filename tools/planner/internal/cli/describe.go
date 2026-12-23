@@ -25,14 +25,15 @@ func runDescribe(deps dependencies, root string, names []string, withGitHub bool
 			children[n.parent.plan] = append(children[n.parent.plan], n.plan)
 		}
 	}
-	findings := plan.Check(c)
 	home, _ := os.UserHomeDir()
 	plans, missing := plan.FindAll(c, names)
+	findings := append(plan.Check(c), plan.CheckArtifacts(plans)...)
 	var review githubReview
 	if withGitHub {
 		review = reviewPullRequests(plans)
-		findings = plan.SortFindings(append(findings, review.findings(plans)...))
+		findings = append(findings, review.findings(plans)...)
 	}
+	plan.SortFindings(findings)
 	var out strings.Builder
 	for i, p := range plans {
 		artifacts, err := p.OpenSpecArtifacts()
