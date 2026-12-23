@@ -1,0 +1,20 @@
+## Intent & Decisions
+Commit and push the pending openspec-explore vendor update in its own docs(skills) commit on master, matching earlier OpenSpec vendoring commits (8ba2492, 669711d). Publish only the two commit notes created in this session to origin/refs/notes/commits so pre-existing local notes remain private.
+
+## Actions & Verification
+Cloned Fission-AI/OpenSpec into the scratch directory, verified byte-for-byte that prior HEAD matched upstream d9dd5d399f8876c758abdd1a28fa9564e87e05ce, and verified that all six OpenSpec workflow skills matched upstream tip cbd4eddfba9997ad58bdc51c69b3f1d39013a239 byte-for-byte. Removed the temporary clone and message files after verification. Commitlint reported zero problems and zero warnings, git diff --cached --check passed, the post-commit hook pushed master to origin, git verify-commit confirmed the GPG signature, and a temporary notes ref seeded from origin/refs/notes/commits published the notes for both new commits via a fast-forward push.
+
+## Errors & Mistakes
+None
+
+## Attempts & Outcomes
+Inspecting refs/notes/commits on origin showed that local refs/notes/commits had diverged from origin because local-bin/auto-rebase.sh (commit 7d4736c) intentionally builds outgoing notes on top of origin/refs/notes/commits to keep unrelated local notes private. Following that same pattern with a temporary notes ref fast-forwarded origin/refs/notes/commits cleanly without publishing pre-existing local notes.
+
+## Findings & Constraints
+The six OpenSpec workflow skills are generated upstream and already include license and author front matter, so inject_attribution leaves them byte-identical to upstream. Upstream commits 328b4e85e589e988889e50b5f796b5a7359eec56 and cbd4eddfba9997ad58bdc51c69b3f1d39013a239 shortened openspec-explore/SKILL.md, added references/create-change.md and references/project-recovery.md, and restored change-creation and artifact-editing safeguards.
+
+## Relevant Files & Commits
+installers/fetch-external-skills.sh maps the six OpenSpec workflow skills from Fission-AI/OpenSpec. local-bin/git-autopush-post-commit pushes master on commit. local-bin/auto-rebase.sh and commit 7d4736c establish scoped publication of commit notes to origin. Local commit 8ba2492 records the previous openspec-explore sync. Fission-AI/OpenSpec commits 328b4e85e589e988889e50b5f796b5a7359eec56 and cbd4eddfba9997ad58bdc51c69b3f1d39013a239 introduced these changes.
+
+## Open Questions
+None
