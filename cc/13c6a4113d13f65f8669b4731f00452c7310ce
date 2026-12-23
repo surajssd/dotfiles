@@ -5,7 +5,7 @@ Commit and push the pending openspec-explore vendor update in its own docs(skill
 Cloned Fission-AI/OpenSpec into the scratch directory, verified byte-for-byte that prior HEAD matched upstream d9dd5d399f8876c758abdd1a28fa9564e87e05ce, and verified that all six OpenSpec workflow skills matched upstream tip cbd4eddfba9997ad58bdc51c69b3f1d39013a239 byte-for-byte. Removed the temporary clone and message files after verification. Commitlint reported zero problems and zero warnings, git diff --cached --check passed, the post-commit hook pushed master to origin, git verify-commit confirmed the GPG signature, and a temporary notes ref seeded from origin/refs/notes/commits published the notes for both new commits via a fast-forward push.
 
 ## Errors & Mistakes
-None
+An unbraced zsh parameter expansion in "$PUB_NOTES:refs/notes/commits" parsed ":r" as the zsh root-name modifier and failed with "error: src refspec refs/notes/publish-skills-16985efs/notes/commits does not match any". Bracing the parameter as "${PUB_NOTES}:refs/notes/commits" resolved the refspec push.
 
 ## Attempts & Outcomes
 Inspecting refs/notes/commits on origin showed that local refs/notes/commits had diverged from origin because local-bin/auto-rebase.sh (commit 7d4736c) intentionally builds outgoing notes on top of origin/refs/notes/commits to keep unrelated local notes private. Following that same pattern with a temporary notes ref fast-forwarded origin/refs/notes/commits cleanly without publishing pre-existing local notes.
