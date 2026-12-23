@@ -77,6 +77,40 @@ func TestCheckReportsDeadRelativeLinksInBodyAndNote(t *testing.T) {
 	}
 }
 
+func TestCheckReportsOpenTasksOfImplementedChange(t *testing.T) {
+	for _, tc := range []struct {
+		name, status, tasks, want string
+	}{
+		{"implemented with an open task", "Implemented", "- [x] 1.1 Build\n- [ ] 1.2 Pilot\n", "ImplementationStatus is Implemented but tasks.md has 1 of 2 tasks unchecked"},
+		{"implemented and complete", "Implemented", "- [x] 1.1 Build\n", ""},
+		{"in progress with an open task", "InProgress", "- [ ] 1.1 Build\n", ""},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			root := t.TempDir()
+			const id = "261222120000-client"
+			dir := filepath.Join(root, "github.com/acme/widgets/openspec/changes/archive/2026-12-22-client")
+			head := strings.Replace(generatedHead, "Type: plan", "ID: "+id+"\nType: plan", 1)
+			writeFile(t, filepath.Join(dir, "plan.md"), strings.Replace(head, "NotImplemented", tc.status, 1)+"# Client\n")
+			writeFile(t, filepath.Join(dir, "tasks.md"), tc.tasks)
+
+			deps, output := testDependencies("", true, 0)
+			if err := run(t, deps, "check", "--root", root, id); err != nil {
+				t.Fatalf("check: %v\n%s", err, output.stdout)
+			}
+			out := output.stdout.String()
+			if tc.want == "" {
+				if out != "" || output.stderr.String() != "No findings.\n" {
+					t.Fatalf("unexpected findings:\n%s", out)
+				}
+				return
+			}
+			if !strings.Contains(out, "open-tasks") || !strings.Contains(out, tc.want) {
+				t.Fatalf("missing %q:\n%s", tc.want, out)
+			}
+		})
+	}
+}
+
 func TestCheckReportsUnreadableArtifactsOnce(t *testing.T) {
 	if os.Geteuid() == 0 {
 		t.Skip("the superuser can read a directory without permissions")

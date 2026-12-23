@@ -299,7 +299,37 @@ func checkArtifacts(p *Plan, add addFunc) {
 				add(p, "dead-link", Failure, name+": "+link)
 			}
 		}
+		if name != "tasks.md" || p.Front.ImplementationStatus != "Implemented" {
+			continue
+		}
+		if unchecked, total := countTasks(string(content)); unchecked > 0 {
+			add(p, "open-tasks", Advisory, fmt.Sprintf("ImplementationStatus is Implemented but tasks.md has %d of %d tasks unchecked", unchecked, total))
+		}
 	}
+}
+
+// taskLineRE and countTasks must count the same lines as TASK_LINE_PATTERN in
+// OpenSpec's task-progress.js, whose lookahead RE2 cannot express.
+var taskLineRE = regexp.MustCompile(`^\s*(?:[-*+]|[0-9]{1,9}[.)])\s*\[(\s*)([^\]\s]?)\s*\](.?)`)
+
+func countTasks(content string) (unchecked, total int) {
+	for _, line := range strings.Split(content, "\n") {
+		match := taskLineRE.FindStringSubmatch(line)
+		if match == nil {
+			continue
+		}
+		padding, marker, next := match[1], match[2], match[3]
+		continuesLink := next == "(" || next == "["
+		blankBox := marker == "" && padding != ""
+		if continuesLink && !blankBox {
+			continue
+		}
+		total++
+		if !strings.EqualFold(marker, "x") {
+			unchecked++
+		}
+	}
+	return unchecked, total
 }
 
 func checkDuplicateTitles(c *Corpus, add addFunc) {

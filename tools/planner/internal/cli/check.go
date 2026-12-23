@@ -85,6 +85,9 @@ Rules:
                                   name) that is not under the root, or a link
                                   there or in a listed OpenSpec artifact is a
                                   relative path to a file that does not exist
+  open-tasks            advisory  ImplementationStatus is Implemented but
+                                  tasks.md of the OpenSpec change has
+                                  unchecked tasks
   undumped-reference    advisory  Parent, SupersededBy, or a link in the body
                                   or in StatusNote points into .claude/plans/
   duplicate-title       advisory  two or more plans in one repository folder

@@ -172,6 +172,8 @@ Run `planner check [<plan>...]` from the code worktree. It checks plan metadata 
 
 A `dead-link` error names a link that points at nothing. In the plan body and `StatusNote`, a link to a plan-style file must match a plan under the root, and a relative path must name an existing file or directory. In each listed OpenSpec artifact, Planner checks relative paths only, and the finding starts with the artifact, for example `design.md: ../../specs/frames/spec.md`. Planner resolves a relative path from the directory of the file that holds the link. It does not check URLs, `#heading` links, absolute paths, paths that start with `~`, or links inside code.
 
+An `open-tasks` advisory appears when `ImplementationStatus` is `Implemented` while `tasks.md` of the OpenSpec change has unchecked tasks, for example `tasks.md has 1 of 12 tasks unchecked`. The count follows `openspec list`: only `x` or `X` marks a task as done. Both checks are local, so they also cover archived changes, and `planner describe <plan>` shows them under `Findings`.
+
 The `openspec-validation` findings show the issue path and message. Warnings are advisories. Validation errors, a missing executable, a 30-second timeout, or an unusable report produce an error. Planner prints findings for the other selected plans too. Advisories alone exit 0. Any error exits 1.
 
 Before writing a PR state, verify it with `planner describe --github <plan>`. After editing the artifacts and recording progress with `planner log`, run `planner check --github <plan>` once to check metadata, OpenSpec validation, and PR references together. For edits without PR states, use `planner check <plan>`.
