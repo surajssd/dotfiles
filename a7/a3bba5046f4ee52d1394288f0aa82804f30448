@@ -1,0 +1,20 @@
+## Intent & Decisions
+Commit and push the pending domain-modeling vendor update in its own docs(skills) commit on master, matching earlier per-upstream vendoring commits (02eabc2, f154403).
+
+## Actions & Verification
+Cloned mattpocock/skills into the scratch directory, verified byte-for-byte that prior HEAD matched upstream parent 9ea1c1c10c8cb59cb34d2f9f3c9f20199c144280~1 after inject_attribution, and verified that all five skills vendored from mattpocock/skills matched 9ea1c1c10c8cb59cb34d2f9f3c9f20199c144280 and upstream tip 688f28b1fffc493a91d0d92f4a41ec1a8a853194 after inject_attribution. Removed the temporary clone after verification. Commitlint reported zero problems and zero warnings, git diff --cached --check passed, the post-commit hook pushed master to origin, and git verify-commit confirmed the GPG signature.
+
+## Errors & Mistakes
+None
+
+## Attempts & Outcomes
+None
+
+## Findings & Constraints
+installers/fetch-external-skills.sh vendors skills/engineering/domain-modeling from mattpocock/skills into skills/domain-modeling, and installers/lib.sh injects license: MIT and metadata.author: github.com/mattpocock into SKILL.md. Upstream commit 9ea1c1c10c8cb59cb34d2f9f3c9f20199c144280 added the Qualify generic nouns guidance.
+
+## Relevant Files & Commits
+installers/fetch-external-skills.sh maps skills/engineering/domain-modeling to skills/domain-modeling. installers/lib.sh defines inject_attribution. local-bin/git-autopush-post-commit pushes master on commit. Local commits 19b1a6d and 02eabc2 record earlier domain-modeling refreshes. Upstream commit 9ea1c1c10c8cb59cb34d2f9f3c9f20199c144280 introduced this change.
+
+## Open Questions
+None
